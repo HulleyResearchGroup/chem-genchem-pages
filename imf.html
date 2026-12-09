@@ -108,8 +108,6 @@ footer.foot p { margin: 4px 0; max-width: 90ch; }
 :root { --dneg: #D6403A; --dpos: #2F6FD6; --sA: #008571; --sB: #7B4FD0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dneg: #F2766F; --dpos: #6EA4F5; --sA: #2A9D88; --sB: #9373E0; } }
 :root[data-theme="dark"] { --dneg: #F2766F; --dpos: #6EA4F5; --sA: #2A9D88; --sB: #9373E0; }
-body:not([data-view="advanced"]) .adv-only { display: none !important; }
-body[data-view="advanced"] .basic-only { display: none !important; }
 
 .btn { font-family: var(--sans); font-size: 0.9rem; padding: 7px 14px; min-height: 38px; border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); color: var(--ink); cursor: pointer; }
 .btn.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
@@ -254,8 +252,6 @@ svg.strip .av-l { fill: var(--ink); }
 .verdict-card .big { font-size: 1.2rem; margin: 0 0 6px; }
 .verdict-card p { margin: 6px 0; }
 .verdict-card .warn { border-left: 3px solid var(--ink3); padding-left: 10px; }
-#pol-adv table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-#pol-adv th, #pol-adv td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--rule2); }
 #pol-view svg.pol-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
 #pol-view svg .el { font-family: var(--serif); font-size: 15px; font-weight: 600; fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
 #pol-view svg .dl { font-family: var(--serif); font-size: 17px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; }
@@ -279,7 +275,6 @@ svg.strip .av-l { fill: var(--ink); }
 #dpair-table th, #dpair-table td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--rule2); }
 #dpair-table td.f { font-family: var(--serif); }
 #dpair-table tr.on-a td:first-child { box-shadow: inset 3px 0 0 var(--sA); padding-left: 6px; } #dpair-table tr.on-b td:first-child { box-shadow: inset 3px 0 0 var(--sB); padding-left: 6px; }
-#dipole-adv table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; } #dipole-adv th, #dipole-adv td { text-align: left; padding: 3px 10px 3px 0; border-bottom: 1px solid var(--rule2); }
 
 /* tab 6: putting it together. The parts' colours are the first three slots of the validated categorical palette
    (blue, orange, aqua; all pairs pass the colour-vision checks in both themes); the induced part is the dipole's orange, hatched. */
@@ -307,7 +302,12 @@ svg .tot { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
 svg .ref { stroke-width: 2; }
 .verdict-line { font-family: var(--serif); font-size: 1.02rem; line-height: 1.5; margin: 8px 0 4px; }
 .pick-head { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule2); }
-#all-adv { overflow-x: auto; }
+/* each tab's notes: sources and how the model works, folded away at the bottom of the tab (owner, 9 Dec 2026) */
+details.notes { margin: 22px 0 8px; border-top: 1px solid var(--rule); padding-top: 10px; font-family: var(--sans); font-size: 0.86rem; color: var(--ink2); }
+details.notes > summary { cursor: pointer; font-weight: 600; color: var(--ink); padding: 6px 0; min-height: 32px; }
+details.notes > summary .placeholder-flag { margin-left: 8px; font-weight: 600; }
+details.notes p { margin: 6px 0; max-width: 90ch; }
+details.notes .eq { font-family: var(--serif); font-size: 1rem; color: var(--ink); }
 </style>
 <script>/* 3Dmol.js 2.5.5 (BSD 3-Clause licence, https://3dmol.org), inlined so the page needs no network */
 /*! For license information please see 3Dmol-min.js.LICENSE.txt */
@@ -318,9 +318,7 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
   <h1>Intermolecular forces</h1>
   <p>Why do some substances boil far above room temperature while others stay gases until they are very cold? Watch the molecules attract each other, one effect at a time.</p>
 </div></header>
-<nav class="bar" aria-label="View and theme"><div class="wrap"><div class="row">
-  <span class="grp"><span class="lbl" id="view-l">View</span>
-  <span class="seg" data-seg="view" role="group" aria-labelledby="view-l"><button type="button" data-v="basic" aria-pressed="true">Basic</button><button type="button" data-v="advanced" aria-pressed="false">Advanced</button></span></span>
+<nav class="bar" aria-label="Theme"><div class="wrap"><div class="row">
   <span class="sp"></span>
   <span class="grp"><span class="lbl" id="theme-l">Theme</span>
   <span class="seg" data-seg="theme" role="group" aria-labelledby="theme-l"><button type="button" data-v="auto" aria-pressed="true">Auto</button><button type="button" data-v="light" aria-pressed="false">Light</button><button type="button" data-v="dark" aria-pressed="false">Dark</button></span></span>
@@ -358,6 +356,7 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
       </div>
     </div>
     <p class="lead next">Both kinds of dipole attract neighbours. Temporary dipoles give the <b>dispersion force</b>, which every substance has (tabs 2 and 3). Permanent dipoles add <b>dipole–dipole forces</b>, and the strongest case, <b>hydrogen bonds</b> (tabs 4 and 5).</p>
+    <details class="notes" id="notes-clouds"></details>
   </section>
 
   <!-- tab 2: dispersion and size -->
@@ -393,10 +392,7 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
         </div>
       </div>
     </div>
-    <div class="card adv-only explain">
-      <h2>The numbers behind the boxes</h2>
-      <div id="size-adv"></div>
-    </div>
+    <details class="notes" id="notes-size"></details>
   </section>
 
   <!-- tab 3: distance -->
@@ -413,6 +409,7 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
         <div id="dist-read"></div>
       </div>
     </div>
+    <details class="notes" id="notes-dist"></details>
   </section>
 
   <!-- tab 4: polar bonds and molecular dipoles -->
@@ -429,9 +426,9 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
       <div class="side">
         <div class="card"><h2>Pick a molecule</h2><div id="pol-pick"></div></div>
         <div class="card verdict-card"><div id="pol-verdict"></div></div>
-        <div class="card adv-only"><h2>The numbers</h2><div id="pol-adv"></div></div>
       </div>
     </div>
+    <details class="notes" id="notes-polar"></details>
   </section>
   <section class="panel" role="tabpanel" id="p-dipole" aria-labelledby="t-dipole" hidden>
     <p class="lead">Polar molecules carry a permanent dipole: a δ+ end and a δ− end. Neighbouring polar molecules turn so that the δ+ end of one faces the δ− end of the next, and they cling together: the <b>dipole–dipole force</b>, on top of the dispersion force every molecule has. When H is bonded to N, O or F, that tiny, very δ+ H can reach right up to a lone pair on an N, O or F of another molecule: a <b>hydrogen bond</b>, the strongest of these attractions. Compare molecules of about the same size.</p>
@@ -461,10 +458,7 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
         <div class="card"><h2>Same size, different forces</h2><div id="dpair-table"></div></div>
       </div>
     </div>
-    <div class="card adv-only explain">
-      <h2>The numbers behind the boxes</h2>
-      <div id="dipole-adv"></div>
-    </div>
+    <details class="notes" id="notes-dipole"></details>
   </section>
   <section class="panel" role="tabpanel" id="p-all" aria-labelledby="t-all" hidden>
     <p class="lead">Every molecule attracts its neighbours by the <b>dispersion force</b>. A polar molecule adds the <b>dipole–dipole force</b>, and a molecule with H on N, O or F adds <b>hydrogen bonds</b>. The bars add up how strongly two molecules that are touching attract each other; the chart shows where each substance boils.</p>
@@ -485,13 +479,9 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
         <details class="table-view"><summary>Show as a table</summary><div id="hyd-table"></div></details>
       </div>
     </div>
-    <div class="card adv-only explain">
-      <h2>The numbers behind the bars</h2>
-      <div id="all-adv"></div>
-    </div>
+    <details class="notes" id="notes-all"></details>
   </section>
 </div></main>
-<footer class="foot"><div class="wrap" id="foot"></div></footer>
 <div class="live" aria-live="polite" id="live"></div>
 <script>const IMF = {"what":"App 2 molecules: boiling point (K), melting point (K), first ionization energy (eV), dipole moment (D), polarizability volume (Å³)","source":"NIST Chemistry WebBook (SRD 69) and NIST CCCBDB (SRD 101, Release 22), read 7 Dec 2026; the readings are kept in data/sources/ and the rules are in tools/make-imf-data.mjs. Chosen by the owner on 7 Dec 2026 (‘NIST for everything’).","typed_by":"Read from the NIST pages by script through the owner’s browser, 7 Dec 2026; this file is made by tools/make-imf-data.mjs","status":"placeholder","checked_by_owner":false,"missing":["H2Te mu","H2Te alpha"],"molecules":[{"id":"He","formula":"He","name":"Helium","set":"noble","cas":"7440-59-7","molarMass":4.002602,"bp":{"K":4.22,"how":"WebBook fluid properties: saturation temperature at 1.01325 bar","ref":"NIST fluid properties (helium-4)"},"mp":{"K":null,"how":"does not freeze at 1 atm (the owner, 8 Dec 2026)","never":true},"ie":{"eV":24.58741,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"zero by symmetry"},"alpha":{"A3":0.208,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"Ne","formula":"Ne","name":"Neon","set":"noble","cas":"7440-01-9","molarMass":20.1797,"bp":{"K":27,"how":"WebBook Antoine fit at 1.01325 bar","ref":"Stull, 1947"},"mp":{"K":24.56,"how":"WebBook triple point (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Ancsin, 1978; Henning and Otto, 1936"},"ie":{"eV":21.56454,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"zero by symmetry"},"alpha":{"A3":0.381,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"Ar","formula":"Ar","name":"Argon","set":"noble","cas":"7440-37-1","molarMass":39.948,"bp":{"K":87.39,"how":"WebBook Tboil (mean of 2 rows)","ref":"Streng, 1971; Gosman, McCarty, et al., 1969"},"mp":{"K":83.8,"how":"WebBook Tfus and triple point (median of 6 rows with TRC uncertainty ≤ 0.5 K)","ref":"Van't Zelfde, Omar, et al., 1968; Angus, Armstrong, et al., 1972; Gosman, McCarty, et al., 1969; Ziegler, Mullins, et al., 1962; Clark, Din, et al., 1951; Clusius and Weigand, 1940"},"ie":{"eV":15.759,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"zero by symmetry"},"alpha":{"A3":1.664,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"Kr","formula":"Kr","name":"Krypton","set":"noble","cas":"7439-90-9","molarMass":83.798,"bp":{"K":119.78,"how":"WebBook Tboil","ref":"Ziegler, Yarbrough, et al., 1964"},"mp":{"K":115.95,"how":"WebBook triple point (median of 3 rows with TRC uncertainty ≤ 0.5 K)","ref":"Ziegler, Yarbrough, et al., 1964; Lahr and Eversole, 1962; Clusius and Weigand, 1940"},"ie":{"eV":13.99961,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"zero by symmetry"},"alpha":{"A3":2.498,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"Xe","formula":"Xe","name":"Xenon","set":"noble","cas":"7440-63-3","molarMass":131.293,"bp":{"K":165.02,"how":"WebBook Tboil","ref":"Ziegler, Mullins, et al., 1966"},"mp":{"K":161.38,"how":"WebBook triple point (median of 4 rows with TRC uncertainty ≤ 0.5 K)","ref":"Kemp, Kemp, et al., 1985; Ziegler, Mullins, et al., 1966; Lahr and Eversole, 1962; Clusius and Weigand, 1940"},"ie":{"eV":12.12987,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"zero by symmetry"},"alpha":{"A3":4.005,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"F2","formula":"F₂","name":"fluorine","set":"halogen","cas":"7782-41-4","molarMass":37.9968064,"bp":{"K":85.2,"how":"WebBook Tboil","ref":"Streng, 1971"},"mp":{"K":55.2,"how":"WebBook Tfus","ref":"Streng, 1971"},"ie":{"eV":15.697,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":1.16,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"Cl2","formula":"Cl₂","name":"Chlorine","set":"halogen","cas":"7782-50-5","molarMass":70.906,"bp":{"K":239.5,"how":"WebBook Tboil","ref":"Thiele and Schulte, 1920"},"mp":{"K":172.14,"how":"WebBook triple point (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Angus, Armstrong, et al., 1984; Giauque and Powell, 1939"},"ie":{"eV":11.4855,"how":"WebBook, median of 6 listed determinations"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":4.61,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"Br2","formula":"Br₂","name":"Bromine","set":"halogen","cas":"7726-95-6","molarMass":159.808,"bp":{"K":332.3,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":266,"how":"WebBook Tfus","ref":"Weber, 1912"},"ie":{"eV":10.517,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB list"},"alpha":{"A3":6.431,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"I2","formula":"I₂","name":"Iodine","set":"halogen","cas":"7553-56-2","molarMass":253.80894,"bp":{"K":456,"how":"WebBook Antoine fit at 1.01325 bar","ref":"Stull, 1947"},"mp":{"K":387,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":9.3074,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB list"},"alpha":{"A3":8.461,"ref":"CCCBDB page: 8.461 Å³: CCCBDB calculated polarizabilities for I2 (polcalc2x.asp, read 8 Dec 2026), isotropic, MP2 with the aug-cc-pVTZ-PP basis (the correlated method with the largest basis listed; values on the page range 4.5–9.0 Å³ by method and basis); calculated","calculated":true}},{"id":"CH4","formula":"CH₄","name":"Methane","set":"alkane","cas":"74-82-8","molarMass":16.0425,"bp":{"K":111,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 13 values; Individual data points"},"mp":{"K":90.67,"how":"WebBook triple point (average of the listed values)"},"ie":{"eV":12.61,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":2.448,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"C2H6","formula":"C₂H₆","name":"Ethane","set":"alkane","cas":"74-84-0","molarMass":30.069,"bp":{"K":184.6,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 23 values; Individual data points"},"mp":{"K":91,"how":"WebBook triple point (average of the listed values)"},"ie":{"eV":11.52,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":4.226,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"C3H8","formula":"C₃H₈","name":"Propane","set":"alkane","cas":"74-98-6","molarMass":44.0956,"bp":{"K":231.1,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 17 out of 21 values; Individual data points"},"mp":{"K":85,"how":"WebBook triple point (average of the listed values)"},"ie":{"eV":10.94,"how":"WebBook IE (evaluated)"},"mu":{"D":0.084,"ref":"CCCBDB NSRDS-NBS10 (μb = 0.0841± 0.001 MW)"},"alpha":{"A3":5.921,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"C4H10","formula":"C₄H₁₀","name":"Butane","set":"alkane","cas":"106-97-8","molarMass":58.1222,"bp":{"K":273,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 33 values; Individual data points"},"mp":{"K":136,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":10.53,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB page: Anti (lowest) 0.000; Gauche 0.090 (1989Hut/Maj:131-140, ±0.0015)"},"alpha":{"A3":8.02,"ref":"CCCBDB page: 8.020 Å³ (1998Gus/Rui:163); the page calls it a calculated polarizability","calculated":true}},{"id":"C5H12","formula":"C₅H₁₂","name":"Pentane","set":"alkane","cas":"109-66-0","molarMass":72.1488,"bp":{"K":309.2,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 81 out of 94 values; Individual data points"},"mp":{"K":143.4,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":10.28,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"no measured value; taken as 0 (assumption: straight-chain alkanes are nonpolar)","assumed":true},"alpha":{"A3":9.879,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"C6H14","formula":"C₆H₁₄","name":"n-Hexane","set":"alkane","cas":"110-54-3","molarMass":86.1754,"bp":{"K":341.9,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 85 out of 100 values; Individual data points"},"mp":{"K":178,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":10.13,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"no measured value; taken as 0 (assumption: straight-chain alkanes are nonpolar)","assumed":true},"alpha":{"A3":11.63,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"C7H16","formula":"C₇H₁₆","name":"Heptane","set":"alkane","cas":"142-82-5","molarMass":100.2019,"bp":{"K":371.5,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 215 out of 227 values; Individual data points"},"mp":{"K":182.6,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":9.93,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"no measured value; taken as 0 (assumption: straight-chain alkanes are nonpolar)","assumed":true},"alpha":{"A3":13.371,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"C8H18","formula":"C₈H₁₈","name":"Octane","set":"alkane","cas":"111-65-9","molarMass":114.2285,"bp":{"K":398.7,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 75 out of 89 values; Individual data points"},"mp":{"K":216.3,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":9.8,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"no measured value; taken as 0 (assumption: straight-chain alkanes are nonpolar)","assumed":true},"alpha":{"A3":15.239,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"neoC5H12","formula":"C(CH₃)₄","name":"Neopentane","set":"alkane","cas":"463-82-1","molarMass":72.1488,"bp":{"K":282.6,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 17 values; Individual data points"},"mp":{"K":255,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":10.3,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10 (DT)"},"alpha":{"A3":10.24,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"SiH4","formula":"SiH₄","name":"Silane","set":"hydride14","cas":"7803-62-5","molarMass":32.1173,"bp":{"K":161.6,"how":"WebBook Antoine fit at 1.01325 bar","ref":"Stull, 1947"},"mp":{"K":88,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":11,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":4.777,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"GeH4","formula":"GeH₄","name":"Germane","set":"hydride14","cas":"7782-65-2","molarMass":76.67,"bp":{"K":184.3,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":108,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":11.31,"how":"WebBook, median of 1 listed determinations"},"mu":{"D":0,"ref":"CCCBDB list"},"alpha":{"A3":4.77,"ref":"CCCBDB list 2015Tha/Wu:144302"}},{"id":"NH3","formula":"NH₃","name":"Ammonia","set":"hydride15","cas":"7664-41-7","molarMass":17.0305,"bp":{"K":239.7,"how":"WebBook Antoine fit at 1.01325 bar (mean of two fits) (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":194.95,"how":"WebBook Tfus","ref":"Timmermans, 1921"},"ie":{"eV":10.07,"how":"WebBook IE (evaluated)"},"mu":{"D":1.476,"ref":"CCCBDB 1970Shi:3572-3576 (± 0.0029 D Laser resonance μ0)"},"alpha":{"A3":2.103,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"PH3","formula":"PH₃","name":"Phosphine","set":"hydride15","cas":"7803-51-2","molarMass":33.99758,"bp":{"K":185.8,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":139.41,"how":"WebBook triple point","ref":"Clusius and Weigand, 1940"},"ie":{"eV":9.869,"how":"WebBook IE (evaluated)"},"mu":{"D":0.58,"ref":"CCCBDB NSRDS-NBS10 (MW)"},"alpha":{"A3":4.237,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"AsH3","formula":"AsH₃","name":"Arsine","set":"hydride15","cas":"7784-42-1","molarMass":77.94542,"bp":{"K":211.3,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":157,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":10.03,"how":"WebBook, median of 3 listed determinations"},"mu":{"D":0.2,"ref":"CCCBDB NSRDS-NBS10 (MW)"},"alpha":{"A3":5.468,"ref":"CCCBDB list 2015Tha/Wu:144302"}},{"id":"H2O","formula":"H₂O","name":"Water","set":"hydride16","cas":"7732-18-5","molarMass":18.0153,"bp":{"K":373.17,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 7 values; Individual data points"},"mp":{"K":273,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":12.621,"how":"WebBook IE (evaluated)"},"mu":{"D":1.857,"ref":"CCCBDB 1991Sho/Ebe:5875-5882 (MW μe μ0 = 1.85498 μν1ν2ν3 = -1.8570 - 0.051(ν1+0.5) + 0.031)"},"alpha":{"A3":1.501,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"H2S","formula":"H₂S","name":"Hydrogen sulfide","set":"hydride16","cas":"7783-06-4","molarMass":34.081,"bp":{"K":212.87,"how":"WebBook Tboil","ref":"Goodwin, 1983"},"mp":{"K":187.63,"how":"WebBook triple point (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Goodwin, 1983; Giauque and Blue, 1936"},"ie":{"eV":10.457,"how":"WebBook IE (evaluated)"},"mu":{"D":0.977,"ref":"CCCBDB 1984Vis/Dyk:231-239 (MB μ0)"},"alpha":{"A3":3.631,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"H2Se","formula":"H₂Se","name":"dihydrogen selenide","set":"hydride16","cas":"7783-07-5","molarMass":80.98,"bp":{"K":231.5,"how":"WebBook Antoine fit at 1.01325 bar","ref":"Stull, 1947"},"mp":{"K":207,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":9.892,"how":"WebBook IE (evaluated)"},"mu":{"D":0.627,"ref":"CCCBDB 1969Mir/Cor:4118 (from D2Se)"},"alpha":{"A3":4.77,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"H2Te","formula":"H₂Te","name":"dihydrogen telluride","set":"hydride16","cas":"7783-09-7","molarMass":129.62,"bp":{"K":271.5,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":224,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":9.14,"how":"WebBook, median of 3 listed determinations"},"mu":null,"alpha":null},{"id":"HF","formula":"HF","name":"hydrogen fluoride","set":"hydride17","cas":"7664-39-3","molarMass":20.00634,"bp":{"K":292.7,"how":"WebBook Tboil","ref":"Streng, 1971"},"mp":{"K":190,"how":"WebBook Tfus","ref":"Streng, 1971"},"ie":{"eV":16.03,"how":"WebBook IE (evaluated)"},"mu":{"D":1.827,"ref":"CCCBDB NISTDiatomic (MB μ0)"},"alpha":{"A3":0.8,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"HCl","formula":"HCl","name":"Hydrogen chloride","set":"hydride17","cas":"7647-01-0","molarMass":36.461,"bp":{"K":188.3,"how":"WebBook Antoine fit at 1.01325 bar","ref":"Stull, 1947"},"mp":{"K":161.15,"how":"WebBook Tfus","ref":"Beckmann and Waentig, 1910"},"ie":{"eV":12.744,"how":"WebBook IE (evaluated)"},"mu":{"D":1.093,"ref":"CCCBDB NISTDiatomic (MB μe)"},"alpha":{"A3":2.515,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"HBr","formula":"HBr","name":"Hydrogen bromide","set":"hydride17","cas":"10035-10-6","molarMass":80.912,"bp":{"K":206.8,"how":"WebBook Antoine fit at 1.01325 bar (mean of two fits)","ref":"Stull, 1947"},"mp":{"K":186.1,"how":"WebBook Tfus","ref":"Dreisbach, 1955"},"ie":{"eV":11.68,"how":"WebBook IE (evaluated)"},"mu":{"D":0.827,"ref":"CCCBDB NISTdiatomic (μ0)"},"alpha":{"A3":3.616,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"HI","formula":"HI","name":"Hydrogen iodide","set":"hydride17","cas":"10034-85-2","molarMass":127.91241,"bp":{"K":238.5,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":222.15,"how":"WebBook Tfus","ref":"Beckmann and Waentig, 1910"},"ie":{"eV":10.386,"how":"WebBook IE (evaluated)"},"mu":{"D":0.448,"ref":"CCCBDB NISTDiatomic (± 0.0005 μ0)"},"alpha":{"A3":5.453,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"CO2","formula":"CO₂","name":"Carbon dioxide","set":"polarity","cas":"124-38-9","molarMass":44.0095,"bp":{"K":194.7,"how":"sublimes: WebBook Antoine fit at 1.01325 bar","ref":"Giauque and Egan, 1937 (solid: sublimation)","sublimes":true},"mp":{"K":216.58,"how":"WebBook triple point (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Marsh, 1987; Angus, Armstrong, et al., 1976"},"ie":{"eV":13.777,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":2.507,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"BF3","formula":"BF₃","name":"Boron trifluoride","set":"polarity","cas":"7637-07-2","molarMass":67.806,"bp":{"K":172.7,"how":"WebBook Antoine fit at 1.01325 bar (fit ends ≤ 1 K short)","ref":"Stull, 1947"},"mp":{"K":146,"how":"the owner, 8 Dec 2026 (NIST lists none)"},"ie":{"eV":15.7,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":2.42,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"CCl4","formula":"CCl₄","name":"Carbon Tetrachloride","set":"polarity","cas":"56-23-5","molarMass":153.823,"bp":{"K":349.8,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 82 out of 89 values; Individual data points"},"mp":{"K":250.3,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":11.47,"how":"WebBook IE (evaluated)"},"mu":{"D":0,"ref":"CCCBDB NSRDS-NBS10"},"alpha":{"A3":10.002,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"CHCl3","formula":"CHCl₃","name":"Trichloromethane","set":"polarity","cas":"67-66-3","molarMass":119.378,"bp":{"K":334.3,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 36 out of 37 values; Individual data points"},"mp":{"K":210,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":11.37,"how":"WebBook IE (evaluated)"},"mu":{"D":1.04,"ref":"CCCBDB 1970Rei/Wil:1418-1421 (MW μ0 ± 0.02 D)"},"alpha":{"A3":8.129,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"CH2Cl2","formula":"CH₂Cl₂","name":"Methylene chloride","set":"polarity","cas":"75-09-2","molarMass":84.933,"bp":{"K":313,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 12 values; Individual data points"},"mp":{"K":187.36,"how":"WebBook Tfus (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Timmermans, 1952; Timmermans, 1934"},"ie":{"eV":11.33,"how":"WebBook IE (evaluated)"},"mu":{"D":1.62,"ref":"CCCBDB 1952Mye/Gwi:1420-1427 (MW μ0 ±0.02 D)"},"alpha":{"A3":6.659,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"CH3Cl","formula":"CH₃Cl","name":"Chloromethane","set":"polarity","cas":"74-87-3","molarMass":50.488,"bp":{"K":247,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 9 values; Individual data points"},"mp":{"K":175.5,"how":"WebBook Tfus and triple point (median of 4 rows with TRC uncertainty ≤ 0.5 K)","ref":"Timmermans, 1921; Timmermans, 1911; Messerly and Aston, 1940; Messerly and Aston, 1940"},"ie":{"eV":11.26,"how":"WebBook IE (evaluated)"},"mu":{"D":1.87,"ref":"CCCBDB NSRDS-NBS10 (MW)"},"alpha":{"A3":4.416,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"NF3","formula":"NF₃","name":"Nitrogen trifluoride","set":"polarity","cas":"7783-54-2","molarMass":71.0019,"bp":{"K":144.1,"how":"WebBook Tboil (mean of 2 rows)","ref":"Streng, 1971; Menzel and Mohry, 1933"},"mp":{"K":64.7,"how":"WebBook Tfus","ref":"Streng, 1971"},"ie":{"eV":12.94,"how":"WebBook IE (evaluated)"},"mu":{"D":0.235,"ref":"CCCBDB NSRDS-NBS10 (MW)"},"alpha":{"A3":2.81,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"SO2","formula":"SO₂","name":"Sulfur dioxide","set":"polarity","cas":"7446-09-5","molarMass":64.064,"bp":{"K":263.1,"how":"WebBook Antoine fit at 1.01325 bar","ref":"Stull, 1947"},"mp":{"K":199.19,"how":"WebBook Tfus and triple point (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Hoffman and Vanderwerf, 1946; Giauque and Stephenson, 1938"},"ie":{"eV":12.349,"how":"WebBook IE (evaluated)"},"mu":{"D":1.633,"ref":"CCCBDB 1979Pat/Mar:2740-2747 (MW μ0 μe=1.62673)"},"alpha":{"A3":3.882,"ref":"CCCBDB list 1951LB1.3:509"}},{"id":"HCN","formula":"HCN","name":"Hydrogen cyanide","set":"polarity","cas":"74-90-8","molarMass":27.0253,"bp":{"K":299,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 15 values; Individual data points"},"mp":{"K":260,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":13.6,"how":"WebBook IE (evaluated)"},"mu":{"D":2.98,"ref":"CCCBDB NSRDS-NBS10 (MW μ0)"},"alpha":{"A3":2.593,"ref":"CCCBDB list 1951LB1.3:509"}},{"id":"CO","formula":"CO","name":"Carbon monoxide","set":"polarity","cas":"630-08-0","molarMass":28.0101,"bp":{"K":81.62,"how":"WebBook Tboil (mean of 2 rows)","ref":"Mullins, Kirk, et al., 1963; Clayton and Giauque, 1932"},"mp":{"K":68.09,"how":"WebBook triple point (median of 3 rows with TRC uncertainty ≤ 0.5 K)","ref":"Gill and Morrison, 1966; Mullins, Kirk, et al., 1963; Clayton and Giauque, 1932"},"ie":{"eV":14.014,"how":"WebBook IE (evaluated)"},"mu":{"D":0.112,"ref":"CCCBDB NSRDS-NBS10 (MW)"},"alpha":{"A3":1.953,"ref":"CCCBDB list 1997Oln/Can:59"}},{"id":"O3","formula":"O₃","name":"Ozone","set":"polarity","cas":"10028-15-6","molarMass":47.9982,"bp":{"K":161.3,"how":"WebBook Tboil","ref":"Streng, 1971"},"mp":{"K":80.7,"how":"WebBook Tfus","ref":"Streng, 1971"},"ie":{"eV":12.53,"how":"WebBook IE (evaluated)"},"mu":{"D":0.53,"ref":"CCCBDB NSRDS-NBS10 (MW)"},"alpha":{"A3":3.079,"ref":"CCCBDB list 1998Gus/Rui:163"}},{"id":"CH3OCH3","formula":"CH₃OCH₃","name":"Dimethyl ether","set":"samesize","cas":"115-10-6","molarMass":46.0684,"bp":{"K":248.69,"how":"WebBook Tboil (mean of 5 rows)","ref":"Weast and Grasselli, 1989; Majer and Svoboda, 1985; Grosse, 1937; Maass and Boomer, 1922; Thiele and Schulte, 1920"},"mp":{"K":131.65,"how":"WebBook triple point (median of 2 rows with TRC uncertainty ≤ 0.5 K)","ref":"Wilhoit, Chao, et al., 1985; Kennedy, Sagenkahn, et al., 1941"},"ie":{"eV":10.025,"how":"WebBook IE (evaluated)"},"mu":{"D":1.302,"ref":"CCCBDB page: 1.302 (1963BLu/Kas:2753-2760, MW μ0 ±0.01 D)"},"alpha":{"A3":5.16,"ref":"CCCBDB page: 5.160 Å³ (1984Gra/Gub); the page calls it a calculated polarizability","calculated":true}},{"id":"CH3CHO","formula":"CH₃CHO","name":"Acetaldehyde","set":"samesize","cas":"75-07-0","molarMass":44.0526,"bp":{"K":294,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 25 out of 27 values; Individual data points"},"mp":{"K":151,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":10.229,"how":"WebBook IE (evaluated)"},"mu":{"D":2.75,"ref":"CCCBDB page: 2.750 total (x 2.537, y 1.062) (1978Tur/Cox:533-559, MW μ0 ±0.006 D)"},"alpha":{"A3":4.278,"ref":"CCCBDB page: 4.278 Å³ (1997Oln/Can:59); the page calls it a calculated polarizability","calculated":true}},{"id":"CH3CN","formula":"CH₃CN","name":"Acetonitrile","set":"samesize","cas":"75-05-8","molarMass":41.0519,"bp":{"K":354.8,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 46 out of 51 values; Individual data points"},"mp":{"K":228,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":12.2,"how":"WebBook IE (evaluated)"},"mu":{"D":3.919,"ref":"CCCBDB page: 3.919 (1974Hel/Hel(II/6), MW ±0.002 D μ0)"},"alpha":{"A3":4.28,"ref":"CCCBDB page: 4.280 Å³ (1998Gus/Rui:163); the page calls it a calculated polarizability","calculated":true}},{"id":"C2H5OH","formula":"CH₃CH₂OH","name":"Ethanol","set":"samesize","cas":"64-17-5","molarMass":46.0684,"bp":{"K":351.5,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 138 out of 148 values; Individual data points"},"mp":{"K":159,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":10.48,"how":"WebBook IE (evaluated)"},"mu":{"D":1.52,"ref":"CCCBDB page: 1.520 total (x 0.060, y 1.510, z 0.080) (1974Hel/Hel(II/6), μ0 for CH3CHDOH; the page notes 1.441 D for CH3CH2OH seems low)"},"alpha":{"A3":5.112,"ref":"CCCBDB page: 5.112 Å³ (1984Gra/Gub); the page calls it a calculated polarizability","calculated":true}},{"id":"CH3COCH3","formula":"CH₃COCH₃","name":"Acetone","set":"samesize","cas":"67-64-1","molarMass":58.0791,"bp":{"K":329.3,"how":"WebBook Tboil (average of the listed values)","ref":"Average of 117 out of 129 values; Individual data points"},"mp":{"K":178.7,"how":"WebBook Tfus (average of the listed values)"},"ie":{"eV":9.703,"how":"WebBook IE (evaluated)"},"mu":{"D":2.88,"ref":"CCCBDB page: 2.880 (NSRDS-NBS10, MW)"},"alpha":{"A3":6.27,"ref":"CCCBDB page: 6.270 Å³ (1998Gus/Rui:163); the page calls it a calculated polarizability","calculated":true}}],"electronegativity_file":"data/electronegativity.json","electronegativity_status":"placeholder"};
 const VDW = {"what":"Van der Waals radii (Å) of the atoms in app 2’s molecules: the size of the repulsive wall in the particle box","source":"Bondi, J. Phys. Chem. 1964, 68, 441 (H: Rowland and Taylor, J. Phys. Chem. 1996, 100, 7384; B and Ge: Mantina et al., J. Phys. Chem. A 2009, 113, 5806), as tabulated in Wikipedia’s ‘Van der Waals radius’ periodic table (values in pm there), read 8 Dec 2026 by script from the page’s wikitext. Proposed by Claude, 8 Dec 2026 (NIST has no van der Waals radii); not yet approved by the owner.","typed_by":"Claude, 8 Dec 2026, parsed by script","status":"placeholder","checked_by_owner":false,"approved_by_owner":false,"values":{"H":1.1,"He":1.4,"B":1.92,"C":1.7,"N":1.55,"O":1.52,"F":1.47,"Ne":1.54,"Si":2.1,"P":1.8,"S":1.8,"Cl":1.75,"Ar":1.88,"Ge":2.11,"As":1.85,"Se":1.9,"Br":1.85,"Kr":2.02,"Te":2.06,"I":1.98,"Xe":2.16}};
@@ -1681,7 +1671,7 @@ const IMFPOLAR = (() => {
   }
   function drawStrip(cd) {
     const Wd = Math.max(300, Math.round(cd.svg.clientWidth || 400)), Hd = 116, x0 = 84, x1 = Wd - 8, yc = 50, ky = 40 / CL.range, n = CL.rate * CL.win;
-    const y = v => yc - v * ky, X = cd.k ? cd.id.slice(1) : null, adv = document.body.dataset.view === 'advanced';
+    const y = v => yc - v * ky, X = cd.k ? cd.id.slice(1) : null;
     const pts = cd.hist.map((v, i) => `${(x0 + (x1 - x0) * (i + n - cd.hist.length) / (n - 1)).toFixed(1)},${y(Math.max(-CL.range, Math.min(CL.range, v))).toFixed(1)}`).join(' ');
     const ends = X ? [`all the way to ${X}`, 'all the way to H'] : ['to the right', 'to the left'];
     const ticks = [-1, 1].map(k => `<line class="z" x1="${x0}" x2="${x1}" y1="${y(k * CL.range)}" y2="${y(k * CL.range)}"/>`).join('');
@@ -1698,11 +1688,11 @@ const IMFPOLAR = (() => {
       <line class="z" x1="${x0}" x2="${x1}" y1="${yc}" y2="${yc}"/>${ticks}
       <polyline class="tr" points="${pts}"/>
       <line class="av" x1="${x0}" x2="${x1}" y1="${av}" y2="${av}"/>
-      <text x="${x0 - 6}" y="${av + 4}" text-anchor="end" class="tk av-l">average${adv && X ? ` ${fmt(100 * cd.c.ionic)} %` : ''}</text>
+      <text x="${x0 - 6}" y="${av + 4}" text-anchor="end" class="tk av-l">average</text>
       <text x="${(x0 + x1) / 2}" y="${Hd - 2}" text-anchor="middle" class="tk">the last ${CL.win} seconds of the shift ${X ? 'along the bond' : 'left and right'}</text>`;
   }
   function sayCloud(cd) {
-    const m = M.mol(cd.id), F = label(cd.id), adv = document.body.dataset.view === 'advanced', flickD = cd.c.sd / PBOX.DEBYE;
+    const F = label(cd.id);
     let t;
     if (!cd.k) t = cs.mode === 'instant'
       ? `At this instant ${F}’s cloud is pushed to one side: a <b>temporary dipole</b>. A moment later it points somewhere else.`
@@ -1713,8 +1703,7 @@ const IMFPOLAR = (() => {
         ? `At this instant the cloud is the lasting shift toward ${X} plus a flicker, so the arrow wobbles around its average.`
         : `Averaged over time the flickers cancel, but the shift toward ${X} stays: ${X} (electronegativity ${fmt(EN.values[X], 2)}) pulls the bonding electrons harder than H (${fmt(EN.values.H, 2)}). ${F} has a <b>permanent dipole</b>.`;
     }
-    const a = cd.k ? `Percent ionic character ${fmt(100 * cd.c.ionic)} % = μ / (e × bond length), from the measured dipole μ = ${fmt(m.mu.D, 3)} D and bond length ${fmt(BONDS.values[cd.id], 3)} Å; the lasting shift is drawn that far toward a whole electron on ${cd.id.slice(1)}. ` : '';
-    $('.cloud-say', cd.el).innerHTML = t + `<span class="adv-only"> ${a}Typical flicker in the model ${fmt(flickD, 1)} D in each direction (from α = ${fmt(m.alpha.A3, 2)} Å³ and the ionization energy, ${fmt(m.ie.eV, 2)} eV), drawn at ${fmt(100 * fk(cd))} % of that size${cd.k ? ` (its energy lowered to ${fmt(100 * CL.COOL[1])} %)` : ''}.</span>`;
+    $('.cloud-say', cd.el).innerHTML = t;
   }
   let cLooping = false, cLast = 0, cAcc = 0;
   function cloudLoop() {
@@ -1749,7 +1738,7 @@ const IMFPOLAR = (() => {
     b.sim = PBOX.create({ width: BOX.W, height: BOX.H, T: st.T, seed: BOX.seeds[b.k], drude: true, tau: M.SCHEMATIC.tau, gamma: BOX.gamma, dt: 0.002, g: BOX.gfac * PBOX.KB * M.mol(id).bp.K / (M.mol(id).molarMass * BOX.W), species: [M.species(id, M.tuned(id))] });   // a gentle pull down (schematic gravity, as in tools/calibrate-imf.mjs)
     b.sim.add(id, BOX.N); b.sim.run(1); b.heldAvg = null;
     $('.box-name', b.el).innerHTML = label(id);
-    buildPicker(b); facts(b); drawChart(); advanced();
+    buildPicker(b); facts(b); drawChart();
     drawBox(b);
   }
   boxes.forEach(b => b.el.addEventListener('click', e => {
@@ -1768,8 +1757,7 @@ const IMFPOLAR = (() => {
   }
   function facts(b) {
     const m = M.mol(b.id), e = M.electrons(b.id);
-    $('.box-facts', b.el).innerHTML = `<b>${e}</b> electrons · boils at <b>${fmt(m.bp.K, m.bp.K < 100 ? 1 : 0)} K</b>${m.mp && m.mp.K ? ` · melts at <b>${fmt(m.mp.K, m.mp.K < 100 ? 1 : 0)} K</b>` : ''}<br>At ${st.T} K: <b>${phase(m, st.T)}</b>` +
-      `<span class="adv-only"> · polarizability ${fmt(m.alpha.A3, 2)} Å³ · well depth ${fmt(M.sideBySide(b.id))} K</span>`;
+    $('.box-facts', b.el).innerHTML = `<b>${e}</b> electrons · boils at <b>${fmt(m.bp.K, m.bp.K < 100 ? 1 : 0)} K</b>${m.mp && m.mp.K ? ` · melts at <b>${fmt(m.mp.K, m.mp.K < 100 ? 1 : 0)} K</b>` : ''}<br>At ${st.T} K: <b>${phase(m, st.T)}</b>`;
   }
   $('#temp').addEventListener('input', e => {
     st.T = +e.target.value; $('#temp-o').textContent = st.T + ' K';
@@ -1888,17 +1876,7 @@ const IMFPOLAR = (() => {
   $('#bp-chart').addEventListener('pointerout', e => { if (e.target.closest('.hit')) tip.hidden = true; });
 
   /* ---------- Advanced: the numbers ---------- */
-  function advanced() {
-    const row = id => {
-      const m = M.mol(id), c6 = M.C6(id);
-      return `<tr><td class="eq">${label(id)}</td><td>${M.electrons(id)}</td><td>${fmt(m.alpha.A3, 2)}${m.alpha.calculated ? '*' : ''}</td><td>${fmt(m.ie.eV, 2)}</td><td>${fmt(c6 / 1e3)}</td><td>${fmt(M.sideBySide(id))}</td><td>${fmt(M.tuned(id), 2)}</td><td>${fmt(m.bp.K, 1)}</td></tr>`;
-    };
-    const anyCalc = st.ids.some(id => M.mol(id).alpha.calculated);
-    $('#size-adv').innerHTML = `<p class="note">London’s formula gives the strength of the dispersion attraction between two molecules from how easily their clouds distort (the polarizability α) and how tightly the electrons are held (the ionization energy <i>I</i>):</p>
-      <p class="eq">U(r) = −C<sub>6</sub> / r<sup>6</sup>,&emsp; C<sub>6</sub> = ¾ α<sup>2</sup> I</p>
-      <table><thead><tr><th></th><th>Electrons</th><th>α (Å³)</th><th>I (eV)</th><th>C₆ (10³ K·Å⁶)</th><th>Well depth (K)</th><th>Tuned × C₆</th><th>Boiling point (K)</th></tr></thead><tbody>${row(st.ids[0])}${row(st.ids[1])}</tbody></table>
-      <p class="note">The well depth is the model’s lowest energy for two molecules side by side, with a repulsive wall where the van der Waals radii touch. The boxes are two-dimensional and small, so London’s formula alone does not make them condense at the real boiling points. Each substance’s attraction is therefore multiplied by a tuned factor (Tuned × C₆) chosen so that, at its measured boiling point, only about 8 % of its molecules are in clumps of five or more (about half are then unbound); a factor near 1 means London’s formula alone was close.${anyCalc ? ' * calculated polarizability (NIST CCCBDB lists no measured value).' : ''}</p>`;
-  }
+
 
   /* =====================================================================================================
      Tab 3: two atoms and the distance between them
@@ -1917,7 +1895,6 @@ const IMFPOLAR = (() => {
     const svg = $('#dist-svg'), k = kx(), X = r => DV.x0 + r * k;
     const Y = u => DV.cTop + (DV.cBot - DV.cTop) * (DV.Umax - Math.max(DV.Umin, Math.min(DV.Umax, u))) / (DV.Umax - DV.Umin);
     svg.setAttribute('viewBox', `0 0 ${DV.W} ${DV.H}`);
-    const adv = document.body.dataset.view === 'advanced';
     let h = '';
     /* the curve(s) */
     const path = (f, r0) => { let d = ''; for (let r = r0; r <= DV.rmax; r += 0.02) { const u = f(r) * KJ; if (u > DV.Umax * 1.02) continue; d += (d ? 'L' : 'M') + X(r).toFixed(1) + ',' + Y(u).toFixed(1); } return d; };
@@ -1925,8 +1902,6 @@ const IMFPOLAR = (() => {
     h += `<text class="lab" x="${DV.W - 20}" y="${Y(0) - 6}" text-anchor="end">energy 0 (far apart)</text>`;
     h += `<text class="lab" x="${DV.x0 - 8}" y="${DV.cTop + 4}" text-anchor="end">${DV.Umax}</text><text class="lab" x="${DV.x0 - 8}" y="${DV.cBot + 4}" text-anchor="end">${DV.Umin}</text>`;
     h += `<text class="lab" transform="translate(${DV.x0 - 52} ${(DV.cTop + DV.cBot) / 2}) rotate(-90)" text-anchor="middle">Energy (kJ/mol)</text>`;
-    if (adv) NOBLE.filter(id => id !== DS.id).forEach(id => { const Q = M.pair(id); h += `<path class="ghost" d="${path(Q.U, Q.rm * 0.8)}"/><text class="lab" x="${X(Q.rm)}" y="${Y(-Q.depth * KJ) + 16}" text-anchor="middle">${id}</text>`; });
-    if (adv) { h += `<path class="curve part" d="${path(P.disp, P.rm * 0.62)}"/><path class="curve part" d="${path(P.rep, P.rm * 0.8)}"/>`; }
     h += `<path class="curve" d="${path(P.U, P.rm * 0.8)}"/>`;
     const um = -P.depth * KJ;
     h += `<line class="well" x1="${X(P.rm)}" x2="${X(P.rm)}" y1="${Y(0)}" y2="${Y(um)}"/><text class="lab" x="${X(P.rm)}" y="${Y(um) + 20}" text-anchor="middle">well depth ${fmt(P.depth * KJ, 2)} kJ/mol</text>`;
@@ -1953,10 +1928,7 @@ const IMFPOLAR = (() => {
       <dt>Distance</dt><dd>${fmt(r, 2)} Å</dd>
       <dt>Energy</dt><dd>${fmt(u, 3)} kJ/mol</dd>
       <dt>Lowest energy at</dt><dd>${fmt(P.rm, 2)} Å</dd>
-      <dt>Well depth</dt><dd>${fmt(P.depth * KJ, 3)} kJ/mol</dd>
-      <dt class="adv-only">Attraction part</dt><dd class="adv-only">${fmt(P.disp(r) * KJ, 3)} kJ/mol (−C<sub>6</sub>/r<sup>6</sup>)</dd>
-      <dt class="adv-only">Repulsion part</dt><dd class="adv-only">${fmt(P.rep(r) * KJ, 3)} kJ/mol (A/r<sup>12</sup>)</dd></dl>
-      <p class="note adv-only">U(r) = A/r<sup>12</sup> − C<sub>6</sub>/r<sup>6</sup>, with C<sub>6</sub> = ¾α²I from the atom’s polarizability and ionization energy, and A set so the lowest energy is where the van der Waals radii touch (r = 2 × ${fmt(P.R, 2)} Å). Grey curves: the other noble gases.</p>
+      <dt>Well depth</dt><dd>${fmt(P.depth * KJ, 3)} kJ/mol</dd></dl>
       <p class="note">${DS.running ? (DS.free ? 'Let go with more energy than the well holds: the atoms fly apart.' : 'Let go inside the well: the atoms stay together and vibrate.') : ''}</p>`;
   }
   /* dragging and the keys */
@@ -2053,11 +2025,6 @@ const IMFPOLAR = (() => {
     if (chk && chk.flag === 'larger') warn = `<p class="warn">The measured dipole is much larger than the bond arrows suggest${polarBonds.length ? '' : ' (its bonds are nearly nonpolar)'}. Bond arrows leave out the lone pair, which adds to the molecule’s dipole here.</p>`;
     $('#pol-verdict').innerHTML = `<p class="big">${head}</p><p>${bondsTxt}.</p><p>${why}</p>${warn}
       <p class="meas">Measured dipole moment: <b>${mu == null ? 'not listed' : fmt(mu, 2) + ' D'}</b> <span class="src">(NIST)</span></p>`;
-    const rows = kinds.map(([k, p]) => `<tr><td>${k}${p.order === 2 ? ' (double)' : p.order === 3 ? ' (triple)' : ''}</td><td>${p.n}</td><td>${fmt(p.d, 2)}</td><td>${kindOf(p.d)}</td></tr>`).join('');
-    $('#pol-adv').innerHTML = `<table><thead><tr><th>Bond</th><th>Number</th><th>ΔEN</th><th>Kind</th></tr></thead><tbody>${rows}</tbody></table>
-      <p>Sum of the bond arrows: <b>${B.cancels ? '0' : fmt(B.size, 2)}</b> (each arrow ΔEN long, schematic). Measured dipole: <b>${mu == null ? '—' : fmt(mu, 3) + ' D'}</b>.</p>
-      <p>Across the ${PL.nScale} molecules here whose arrows don’t cancel, a typical molecule has about <b>${fmt(chk ? chk.k : M.dipoleScale(), 2)} D</b> per unit of arrow sum${chk && chk.guess ? `; for ${label(id)} that gives ${fmt(chk.guess, 2)} D` : ''}.</p>
-      <p>Point group: ${B.pointGroup}. Shape: NIST CCCBDB, experimental geometry.</p>`;
   }
   /* the Lewis structures, flat, from IMFMODEL.lewis: bonds as lines (two or three for multiple bonds), lone pairs as
      pairs of dots, formal charges beside the atom where they are not zero. With resonance, the first two structures side
@@ -2129,7 +2096,7 @@ const IMFPOLAR = (() => {
     b.sim.add(id, BOX.N); b.sim.run(1); b.heldAvg = null; b.hb = [];
     $('.box-name', b.el).innerHTML = label(id);
     $('.pick', b.el).innerHTML = DB.groups.map(([g, ids]) => `<span class="mols" role="group" aria-label="${g}, box ${'AB'[b.k]}">${ids.map(x => `<button type="button" data-id="${x}" aria-pressed="${x === id}">${label(x)}</button>`).join('')}</span>`).join('');
-    dfacts(b); dpairTable(); dadvanced(); drawDBox(b);
+    dfacts(b); dpairTable(); drawDBox(b);
   }
   dboxes.forEach(b => b.el.addEventListener('click', e => { const m = e.target.closest('.mols button'); if (m) setDBox(b, m.dataset.id); }));
   function dfacts(b) {
@@ -2224,14 +2191,7 @@ const IMFPOLAR = (() => {
     }).join('');
     $('#dpair-table').innerHTML = `<table><thead><tr><th>Substance</th><th>g/mol</th><th>Dipole (D)</th><th>H-bonds</th><th>Boils (K)</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
-  function dadvanced() {
-    const rows = dboxes.filter(b => b.id).map(b => {
-      const sp = b.cfg.species[0], q = sp.sites.filter(t => t.q).map(t => `${t.el} ${t.q > 0 ? '+' : '−'}${fmt(Math.abs(t.q), 2)}`).join(', ') || 'none';
-      return `<tr><td class="f">${'AB'[b.k]}: ${label(b.id)}</td><td>${q}</td><td>${b.cfg.eps_hb ? fmt(b.cfg.eps_hb) + ' K' : '—'}</td><td>${fmt(b.cfg.kappa, 2)}</td><td>${fmt(b.cfg.kappa * ds.T)} K</td></tr>`;
-    }).join('');
-    $('#dipole-adv').innerHTML = `<table><thead><tr><th>Box</th><th>Partial charges (e)</th><th>Hydrogen bond</th><th>κ</th><th>Box runs at</th></tr></thead><tbody>${rows}</tbody></table>
-      <p>Partial charges are set so that each flat molecule’s dipole equals its measured dipole moment (NIST), shared among the atoms by electronegativity difference. Each hydrogen bond adds an attraction of up to ${fmt(M.SCHEMATIC.eps_hb)} K (${fmt(M.SCHEMATIC.eps_hb * KJ, 1)} kJ/mol, schematic) when an H on N, O or F points at a lone pair. κ is a per-substance factor on the temperature (equivalently on every attraction alike), tuned so the box follows the measured boiling point.</p>`;
-  }
+
 
   /* =====================================================================================================
      Tab 6: putting it together. Two molecules touching: their attraction split into parts (IMFMODEL.attraction),
@@ -2246,10 +2206,9 @@ const IMFPOLAR = (() => {
   const att = id => ATT[id] || (ATT[id] = M.attraction(id, AL.T));
   /* the parts as drawn: Basic folds the small induced part into the dipole part */
   function partsOf(id) {
-    const p = att(id).parts, adv = STUDENT.view === 'advanced';
+    const p = att(id).parts;
     return [{ k: 'dispersion', name: 'dispersion', v: p.dispersion, fill: 'var(--pDisp)' },
-      { k: 'dipole', name: 'dipole–dipole', v: adv ? p.dipole : p.dipole + p.induced, fill: 'var(--pDip)' },
-      ...(adv ? [{ k: 'induced', name: 'dipole–induced dipole', v: p.induced, fill: 'url(#hatch-ind)' }] : []),
+      { k: 'dipole', name: 'dipole–dipole', v: p.dipole + p.induced, fill: 'var(--pDip)' },
       { k: 'hbond', name: 'hydrogen bond', v: p.hbond, fill: 'var(--pHB)' }];
   }
   function buildAllPick() {
@@ -2268,7 +2227,7 @@ const IMFPOLAR = (() => {
     const tot = AL.ids.map(id => att(id).total), xmax = niceMax(Math.max(...tot) * KJ);
     const X = v => L + (W - L - R) * v / xmax;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    let h = `<defs><pattern id="hatch-ind" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--pDip)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--sheet)" stroke-width="2.4"/></pattern></defs>`;
+    let h = '';
     const step = xmax / 5;
     for (let v = 0; v <= xmax + 1e-9; v += step) h += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="axt" x="${X(v)}" y="${H - B + 16}" text-anchor="middle">${fmt(v, step < 1 ? 1 : 0)}</text>`;
     h += `<text class="axt" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Attraction (kJ/mol)</text>`;
@@ -2358,39 +2317,48 @@ const IMFPOLAR = (() => {
   hoverTip('#hyd-chart', '#hyd-tip', c => `<b>${label(c.dataset.id)}</b>: period ${c.dataset.p}, boils at ${fmt(M.mol(c.dataset.id).bp.K, 1)} K`);
   hoverTip('#all-bars', '#bars-tip', c => { const id = c.dataset.id, p = partsOf(id).find(q => q.k === c.dataset.k), a = att(id); return `<b>${label(id)}</b>: ${p.name} ${fmt(p.v * KJ, 2)} kJ/mol (${fmt(100 * p.v / a.total, 0)} %)`; });
 
-  function allAdvanced() {
-    const row = id => {
-      const a = att(id), m = M.mol(id), k = x => fmt(x * KJ, 2);
-      return `<tr><td class="eq">${label(id)}</td><td>${fmt(a.d, 2)}</td><td>${fmt(m.alpha.A3, 2)}${m.alpha.calculated ? '*' : ''}</td><td>${m.mu ? fmt(m.mu.D, 2) : '0'}</td><td>${k(a.parts.dispersion)}</td><td>${k(a.parts.dipole)}</td><td>${k(a.keesom)}</td><td>${k(a.parts.induced)}</td><td>${a.parts.hbond ? k(a.parts.hbond) : '—'}</td><td>${k(a.total)}</td><td>${fmt(m.bp.K, 1)}</td></tr>`;
-    };
-    $('#all-adv').innerHTML = `<p class="note">Each molecule is treated as a ball with the same volume as its van der Waals shape (from the atoms’ van der Waals radii on its measured geometry), and two balls touch at centre distance <i>d</i>, with the measured dipole μ at each centre. At ${fmt(AL.T, 0)} K:</p>
-      <p class="eq">dispersion C<sub>6</sub>/d<sup>6</sup> (C<sub>6</sub> = ¾ α<sup>2</sup> I) &emsp; dipole–induced dipole 2αμ<sup>2</sup>/d<sup>6</sup></p>
-      <p class="note">The dipole–dipole part is worked out exactly: the energy of the two dipoles averaged over every direction they can point, each direction weighted by its Boltzmann factor at this temperature. Keesom’s formula, 2μ<sup>4</sup>/(3kT d<sup>6</sup>), is that average when the dipoles are weak compared with kT; it is shown beside it, and for very polar molecules it overshoots (it grows without limit as T falls, while the exact average can never exceed the 2μ²/d³ of two dipoles lined up head to tail).</p>
-      <table><thead><tr><th></th><th>d (Å)</th><th>α (Å³)</th><th>μ (D)</th><th>Dispersion</th><th>Dipole–dipole</th><th>(Keesom)</th><th>Induced</th><th>H-bond</th><th>Total</th><th>Boils (K)</th></tr></thead><tbody>${row(AL.ids[0])}${row(AL.ids[1])}</tbody></table>
-      <p class="note">Energies in kJ/mol. The hydrogen bond is one bond of ${fmt(M.SCHEMATIC.eps_hb * KJ, 1)} kJ/mol (schematic, as in tab 5) between two molecules that each have an H on N, O or F and an N, O or F with a lone pair. Two balls touching is a fair picture for small molecules; for long or flat molecules it undercounts the dispersion force, so those are left out here.</p>`;
-  }
+
   function drawAll() {
     if ($('#p-all').hidden) { AL.stale = true; return; }
-    AL.stale = false; buildAllPick(); drawBars(); verdictAll(); drawHyd(); allAdvanced();
+    AL.stale = false; buildAllPick(); drawBars(); verdictAll(); drawHyd();
   }
 
-  /* ---------- the footer: where the numbers come from ---------- */
-  function footer() {
-    const ph = '<span class="placeholder-flag">Not yet checked</span> ';
-    $('#foot').innerHTML = `<p>${IMF.checked_by_owner ? '' : ph}Melting points, boiling points and ionization energies: NIST Chemistry WebBook (melting points NIST lacks, for I₂, H₂O and seven others, from your instructor). Polarizabilities: NIST CCCBDB (measured, except where marked calculated). Read in December 2026 and not yet checked by your instructor.</p>
-      <p>${VDW.checked_by_owner ? '' : ph}Sizes of the atoms (van der Waals radii): Bondi (1964). Bond lengths of the halogens: NIST CCCBDB.</p>
-      <p><span class="placeholder-flag">Schematic</span> Tab 1: the clouds are drawn flat and not to scale. A polar molecule’s lasting shift is drawn by its percent ionic character (measured dipole ÷ the dipole of a whole electron moved the bond length). The flickers come from the same model as the dispersion force (polarizability and ionization energy), drawn at half size (the polar molecules’ at 80 % of the energy, so about 45 % of the size) and slowed down about a million billion times. The clouds also flicker in shape (stretching and denting), which changes their outline and colours but not the dipole. “Average over time” averages very many copies of the molecule started from the cloud on screen: the flickers die away as e<sup>−t/τ</sup> and the trace is shaded from that moment. Colours use a square-root scale so small shifts show; dipole arrows longer than the cloud are cut short. Permanent dipoles: NIST CCCBDB. Electronegativities: Pauling scale (revised values).</p>
-      <p><span class="placeholder-flag">Schematic</span> Tabs 2 and 3: the boxes are flat (two-dimensional) and hold ${BOX.N} molecules each; each substance’s attraction is tuned so that its box follows its measured boiling point; a pull down, far stronger than real gravity, lets the bound molecules gather at the bottom; alkanes are drawn as chains of CH₂ and CH₃ balls of one size; each molecule’s attraction is shared equally among its balls; the flickers of the clouds are slowed down about a trillion times so you can see them. Molecules move at about 4 picoseconds per second.</p>
-      <p><span class="placeholder-flag">Schematic</span> Tab 4: each bond’s arrow is drawn as long as its electronegativity difference (0.6 Å per unit), not as a measured bond dipole; the molecule’s arrow is their sum. Lone pairs are not drawn in the 3D view. The charge surface shades each atom’s partial charge (from the bond arrows, so the same picture) into its neighbours’ over the molecule’s van der Waals surface; it is not a calculated electrostatic potential. Lewis structures are worked out from NIST’s bond list by counting valence electrons. Shapes: NIST CCCBDB experimental geometries. Dipole moments: NIST CCCBDB (sizes only; the arrows’ directions come from electronegativity).</p>
-      <p><span class="placeholder-flag">Schematic</span> Tab 5: the molecules are flat, with the hydrogens on carbon merged into CH₃ and CH₂ balls; partial charges are set so each molecule’s dipole equals its measured dipole moment (NIST); a hydrogen bond adds up to ${fmt(M.SCHEMATIC.eps_hb * KJ, 0)} kJ/mol when an H on N, O or F points at a lone pair; each box’s temperature is scaled by one factor per substance so it follows the measured boiling point. The what-if switches keep that factor.</p>
-      <p><span class="placeholder-flag">Schematic</span> Tab 6: each molecule is drawn as a ball with the volume of its van der Waals shape, touching its twin, with its measured dipole at the centre; the dipole–dipole part is averaged exactly over every direction at 25 °C; the hydrogen bond is one bond of ${fmt(M.SCHEMATIC.eps_hb * KJ, 0)} kJ/mol, as in tab 5. Boiling points: NIST Chemistry WebBook.</p>`;
+  /* ---------- each tab's notes: where the numbers come from and how the model works, folded at the bottom of the tab
+     (owner, 9 Dec 2026: no Advanced view; its explanations of the models moved here, its tables dropped) ---------- */
+  function notes() {
+    const unchecked = IMF.checked_by_owner && VDW.checked_by_owner ? '' : ' <span class="placeholder-flag">Not yet checked</span>';
+    const sch = '<span class="placeholder-flag">Schematic</span> ';
+    const nist = `<p>${IMF.checked_by_owner ? '' : '<span class="placeholder-flag">Not yet checked</span> '}Melting points, boiling points and ionization energies: NIST Chemistry WebBook (melting points NIST lacks, for I₂, H₂O and seven others, from your instructor). Polarizabilities: NIST CCCBDB (measured, except where marked calculated). Read in December 2026 and not yet checked by your instructor.</p>`;
+    const vdw = `<p>${VDW.checked_by_owner ? '' : '<span class="placeholder-flag">Not yet checked</span> '}Sizes of the atoms (van der Waals radii): Bondi (1964). Bond lengths: NIST CCCBDB.</p>`;
+    const hb = fmt(M.SCHEMATIC.eps_hb * KJ, 0);
+    const N = {
+      clouds: `<p>${sch}The clouds are drawn flat and not to scale. A polar molecule’s lasting shift is drawn by its percent ionic character: its measured dipole μ divided by the dipole of a whole electron moved the bond length, μ / (e × bond length) (HF 41 %, HCl 18 %, HBr 12 %, HI 6 %).</p>
+        <p>The flickers come from the same model as the dispersion force: their size from the polarizability α and the ionization energy, as in London’s formula. They are drawn at half size (the polar molecules’ at 80 % of the energy, so about 45 % of the size) and slowed down about a million billion times. The clouds also flicker in shape (stretching and denting), which changes their outline and colours but not the dipole. The outline and the colours come from one picture: where the cloud bulges out it is δ−, where it is pinched in it is δ+.</p>
+        <p>“Average over time” averages very many copies of the molecule, all started from the cloud on screen: the flickers die away as e<sup>−t/τ</sup>, and the trace is shaded from that moment. Colours use a square-root scale so small shifts show; dipole arrows longer than the cloud are cut short.</p>
+        <p>Permanent dipoles and bond lengths: NIST CCCBDB. Electronegativities: Pauling scale (revised values, Allred 1961).</p>${nist}`,
+      size: `<p>London’s formula gives the strength of the dispersion attraction between two molecules from how easily their clouds distort (the polarizability α) and how tightly the electrons are held (the ionization energy <i>I</i>):</p>
+        <p class="eq">U(r) = −C<sub>6</sub> / r<sup>6</sup>,&emsp; C<sub>6</sub> = ¾ α<sup>2</sup> I</p>
+        <p>${sch}The boxes are flat (two-dimensional) and hold ${BOX.N} molecules each, with a repulsive wall where the van der Waals radii touch. Boxes this small and flat do not condense at the real boiling points with London’s formula alone, so each substance’s attraction is multiplied by a tuned factor, chosen so that at its measured boiling point only about 8 % of its molecules are in clumps of five or more (about half are then unbound). A pull down, far stronger than real gravity, lets the bound molecules gather at the bottom. Alkanes are drawn as chains of CH₂ and CH₃ balls of one size, with the molecule’s attraction shared equally among its balls. The flickers of the clouds are slowed down about a trillion times so you can see them; the molecules move at about 4 picoseconds per second.</p>${nist}${vdw}`,
+      dist: `<p>The energy of two atoms at distance r is U(r) = A/r<sup>12</sup> − C<sub>6</sub>/r<sup>6</sup>: the attraction −C<sub>6</sub>/r<sup>6</sup> is London’s, with C<sub>6</sub> = ¾α²I from the atom’s polarizability and ionization energy, and the repulsion A/r<sup>12</sup> is set so the lowest energy is where the van der Waals radii touch.</p>
+        <p>${sch}When you let go, the two atoms move by Newton’s laws on this curve, with no friction, slowed down so that about 0.7 picoseconds pass each second.</p>${nist}${vdw}`,
+      polar: `<p>${sch}Each bond’s arrow is drawn as long as its electronegativity difference (0.6 Å per unit), not as a measured bond dipole; the molecule’s arrow is their sum. Where the bond arrows give nothing but the molecule is measurably polar (O₃), the molecule’s arrow comes from the Lewis structures’ formal charges, averaged over the resonance structures. Lone pairs are not drawn in the 3D view. The charge surface shades each atom’s partial charge (from the bond arrows, so the same picture) into its neighbours’ over the molecule’s van der Waals surface; it is not a calculated electrostatic potential.</p>
+        <p>Lewis structures are worked out from NIST’s list of which atoms are bonded, by counting valence electrons: every atom other than H gets an octet, and of the structures that do, those with the least formal charge are shown (BF₃ keeps its incomplete octet, which has no formal charges).</p>
+        <p>Shapes: NIST CCCBDB experimental geometries. Dipole moments: NIST CCCBDB (sizes only; the arrows’ directions come from electronegativity). Electronegativities: Pauling scale (revised values, Allred 1961).</p>`,
+      dipole: `<p>${sch}The molecules are flat, with the hydrogens on carbon merged into CH₃ and CH₂ balls. Partial charges are set so that each flat molecule’s dipole equals its measured dipole moment (NIST), shared among the atoms by electronegativity difference. A hydrogen bond adds an attraction of up to ${hb} kJ/mol when an H on N, O or F points at a lone pair. Each box’s temperature is scaled by one factor per substance (the same as scaling every attraction alike), tuned so the box follows the measured boiling point; the what-if switches keep that factor.</p>${nist}`,
+      all: `<p>Each molecule is treated as a ball with the same volume as its van der Waals shape (from the atoms’ van der Waals radii on its measured geometry), and two balls touch, with the measured dipole at each centre. The dispersion part is London’s, C<sub>6</sub>/d<sup>6</sup>, as in tab 2.</p>
+        <p>The dipole–dipole part is worked out exactly: the energy of the two dipoles averaged over every direction they can point, each direction weighted by how likely it is at 25 °C. It includes the small extra pull of a dipole on its neighbour’s cloud (dipole–induced dipole).</p>
+        <p>${sch}The hydrogen bond is one bond of ${hb} kJ/mol, as in tab 5, between two molecules that each have an H on N, O or F and an N, O or F with a lone pair. Two balls touching is a fair picture for small molecules; for long or flat molecules it undercounts the dispersion force, so those are left out here.</p>${nist}${vdw}`
+    };
+    Object.entries(N).forEach(([t, body]) => {
+      const flag = /Not yet checked/.test(body) ? unchecked : '';
+      $('#notes-' + t).innerHTML = `<summary>Sources and how this model works${flag}</summary>${body}`;
+    });
   }
 
   /* ---------- start ---------- */
   ['Ar', 'HCl'].forEach((id, k) => setCloud(clouds[k], id)); syncClouds();
   st.ids.forEach((id, k) => setBox(boxes[k], id));
-  syncRun(); footer(); buildDistPick(); enKey(); setPolar(PL.id); ds.ids.forEach((id, k) => setDBox(dboxes[k], id)); syncDRun();
-  STUDENT.onView(() => { drawAll(); drawDist(); clouds.forEach(cd => { drawStrip(cd); sayCloud(cd); }); });
+  syncRun(); notes(); buildDistPick(); enKey(); setPolar(PL.id); ds.ids.forEach((id, k) => setDBox(dboxes[k], id)); syncDRun();
   const themeChanged = () => { Object.keys(rgbCache).forEach(k => delete rgbCache[k]); boxes.forEach(drawBox); dboxes.forEach(drawDBox); clouds.forEach(drawCloud); enKey(); if (PL.V) { drawMol(); drawOverlay(); } };
   new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
