@@ -319,15 +319,13 @@ header.imf-top { border-bottom: 1px solid var(--rule); padding-bottom: 16px; }
 .theme-grp .lbl { color: var(--ink3); }
 #dist-strip .t0 { stroke: var(--ink); } #dist-strip .t1 { stroke: var(--accent); }
 #dist-strip .k0 { fill: var(--ink); font-weight: 600; } #dist-strip .k1 { fill: var(--accent); font-weight: 600; }
-.pull { margin: 10px 0 4px; font-family: var(--sans); font-size: 0.86rem; color: var(--ink2); }
-.pull-h { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.pull-v { color: var(--ink); font-weight: 600; }
-.pull-bar { position: relative; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--ink3) 15%, var(--sheet)); }
-.pull-fill { position: absolute; top: 0; bottom: 0; border-radius: 7px; }
-.pull-fill.att { background: var(--lig); } .pull-fill.rep { background: var(--metal); }
-.pull-zero { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink3); }
-.pull-want { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
-.pull-ends { display: flex; justify-content: space-between; font-size: 0.78rem; margin-top: 3px; }
+.corr { margin: 10px 0 4px; font-family: var(--sans); font-size: 0.86rem; color: var(--ink2); }
+.corr-h { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.corr-v { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.corr-bar { position: relative; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--ink3) 15%, var(--sheet)); }
+.corr-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--lig); }
+.corr-want { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
+.corr-ends { display: flex; justify-content: space-between; font-size: 0.78rem; margin-top: 3px; }
 .crow.jog { margin: 8px 0 2px; }
 </style>
 <script>/* 3Dmol.js 2.5.5 (BSD 3-Clause licence, https://3dmol.org), inlined so the page needs no network */
@@ -425,8 +423,8 @@ var root,factory;root=this,factory=()=>(()=>{var __webpack_modules__={3(e,t,i){v
         <div class="pick" id="dist-pick"></div>
         <div class="dist-host"><svg id="dist-svg" role="group" aria-label="Two atoms and their potential energy"></svg></div>
         <svg class="strip" id="dist-strip" role="img" aria-label="Each cloud’s shift along the line between the atoms over the last few seconds"></svg>
-        <div class="pull" id="dist-pull" role="img" aria-label="How hard the two flickers pull together, averaged over the last few seconds"></div>
-        <div class="crow jog"><span class="cl" id="djog-l">Jostling</span><span class="seg" data-seg="djog" role="group" aria-labelledby="djog-l"><button type="button" data-v="1" aria-pressed="true">Normal</button><button type="button" data-v="0.333" aria-pressed="false">Slow</button><button type="button" data-v="0.1" aria-pressed="false">Very slow</button></span></div>
+        <div class="corr" id="dist-corr" role="img" aria-label="How much the two flickers move together, measured over the last 20 seconds"></div>
+        <div class="crow jog"><span class="cl" id="djog-l">Jostling</span><span class="seg" data-seg="djog" role="group" aria-labelledby="djog-l"><button type="button" data-v="1" aria-pressed="true">Normal</button><button type="button" data-v="0.333" aria-pressed="false">Slow</button></span></div>
         <div class="dist-btns"><button type="button" class="btn main" id="let-go">Let go</button><button type="button" class="btn" id="dist-reset">Put back</button><span class="note" id="dist-hint">Drag the right-hand atom, or use the arrow keys.</span></div>
       </div>
       <div class="card dist-read">
@@ -2007,7 +2005,7 @@ const IMFPOLAR = (() => {
      pair's correlation at every distance. c comes from IMFMODEL.flickerCorrelation (2α/r³ along the line, −α/r³ across),
      drawn DC.G times stronger (schematic: the real one is 2–10 % at the bottom of the well, too small to see), at most
      DC.cap. Each atom's own spread is drawn unchanged (exactly it grows by under 1 %). */
-  const DC = { G: 12, hist: [[], []], pull: [], speed: 1, cap: 0.9, seed: 31, play: !reduceMotion, id: null, c: null, s: null, p: null, m: null, R: null, cv: null, last: 0, acc: 0 };
+  const DC = { G: 12, hist: [[], []], xs: [], speed: 1, cap: 0.9, seed: 31, play: !reduceMotion, id: null, c: null, s: null, p: null, m: null, R: null, cv: null, last: 0, acc: 0 };
   function dcCorr(r) {
     const e = M.flickerCorrelation(DS.id, r);
     return { along: Math.min(DC.cap, DC.G * e.along), across: Math.max(-DC.cap, DC.G * e.across), exact: e };
@@ -2016,7 +2014,7 @@ const IMFPOLAR = (() => {
     if (DC.id === DS.id) return;
     DC.id = DS.id; DC.c = M.cloud(DS.id); DC.R = PBOX.rng(DC.seed);
     DC.s = [0, 1].map(() => IMFCLOUD.make(DC.c, DC.R));
-    DC.p = [DC.R.g(), DC.R.g()]; DC.m = [DC.R.g(), DC.R.g()]; DC.hist = [[], []]; DC.pull = [];
+    DC.p = [DC.R.g(), DC.R.g()]; DC.m = [DC.R.g(), DC.R.g()]; DC.hist = [[], []]; DC.xs = [];
   }
   function dcApply() {
     const c = dcCorr(DS.r), cc = [c.along, c.across], sd = DC.c.sd;
@@ -2030,16 +2028,22 @@ const IMFPOLAR = (() => {
     DC.s.forEach(st => IMFCLOUD.step(st, dt, CL.tau, false));               // the shape flickers (their own dipole part is replaced below)
     dcApply();
     DC.s.forEach((st, i) => { DC.hist[i].push(CL.FLICK * st.d[0]); if (DC.hist[i].length > CL.rate * CL.win) DC.hist[i].shift(); });
-    /* the pull between the two flickers at this instant, as the dipole–dipole energy of two point dipoles at distance r,
-       in units of one flicker's spread: (2 d₁ₓd₂ₓ − d₁ᵧd₂ᵧ)/sd², positive when they attract. Its average is 2c∥ − c⊥. */
-    const [a, b] = DC.s, sd2 = DC.c.sd * DC.c.sd;
-    DC.pull.push((2 * a.d[0] * b.d[0] - a.d[1] * b.d[1]) / sd2); if (DC.pull.length > CL.rate * 20) DC.pull.shift();   // averaged over 20 s (its own noise falls as 1/√time)
+    /* the two flickers along the line, kept for 20 s of model time to measure how much they move together */
+    DC.xs.push([DC.s[0].d[0], DC.s[1].d[0]]); if (DC.xs.length > CL.rate * 20) DC.xs.shift();
+  }
+  /* how much the flickers along the line move together over the last 20 s: their correlation coefficient
+     (0 unrelated, 1 always in step), measured from what is on screen; its expected value is the drawn c∥ */
+  function dcMeasured() {
+    const n = DC.xs.length; if (n < 2) return 0;
+    let a = 0, b = 0, ab = 0, aa = 0, bb = 0; DC.xs.forEach(([x, y]) => { a += x; b += y; });
+    a /= n; b /= n; DC.xs.forEach(([x, y]) => { ab += (x - a) * (y - b); aa += (x - a) ** 2; bb += (y - b) ** 2; });
+    return ab / Math.sqrt(aa * bb || 1);
   }
   function dcDraw() {
     const host = $('.dist-host'), svg = $('#dist-svg'); if (!host || !svg.clientWidth || DS.r == null) return;
     dcSetup(); dcApply();
     if (!DC.hist[0].length) { for (let i = 0; i < CL.rate * 20; i++) dcStep(1 / CL.rate); }   // a full strip from the start
-    dcStrip(); dcPull();
+    dcStrip(); dcMeter();
     if (!DC.cv) { DC.cv = document.createElement('canvas'); DC.cv.className = 'dist-clouds'; DC.cv.setAttribute('aria-hidden', 'true'); host.insertBefore(DC.cv, svg); }
     const wpx = svg.clientWidth, sc = wpx / DV.W, hpx = Math.round((DV.cTop - 10) * sc), dpr = Math.min(2, window.devicePixelRatio || 1);
     const cv = DC.cv; if (cv.width !== Math.round(wpx * dpr) || cv.height !== Math.round(hpx * dpr)) { cv.width = Math.round(wpx * dpr); cv.height = Math.round(hpx * dpr); cv.style.width = wpx + 'px'; cv.style.height = hpx + 'px'; }
@@ -2074,17 +2078,14 @@ const IMFPOLAR = (() => {
       <text x="${x1}" y="10" text-anchor="end" class="tk"><tspan class="k0">left atom</tspan>   <tspan class="k1">right atom</tspan></text>
       <text x="${Wd / 2}" y="${Hd - 2}" text-anchor="middle" class="tk">${Wd < 440 ? `last ${fmt(CL.win / DC.speed, 0)} s of each cloud’s shift along the line` : `the last ${fmt(CL.win / DC.speed, 0)} seconds of each cloud’s shift along the line`}</text>`;
   }
-  /* the average pull over the same few seconds: a bar from 0 (no pull) toward 'pulling together', with the expected
-     value for this distance marked (2c∥ − c⊥ with the drawn correlations) */
-  const PULL_MAX = 2.4;
-  function dcPull() {
-    const el = $('#dist-pull'); if (!el || !DC.pull.length) return;
-    const avg = DC.pull.reduce((t, v) => t + v, 0) / DC.pull.length, c = dcCorr(DS.r), want = 2 * c.along - c.across;
-    const pct = v => Math.max(0, Math.min(100, 50 + 50 * v / PULL_MAX));
-    const a = pct(avg), z = 50, w = Math.abs(a - z);
-    el.innerHTML = `<div class="pull-h"><span>Average pull between the flickers</span><span class="pull-v">${avg > 0.3 ? 'pulling together' : avg < -0.3 ? 'pushing apart' : 'about none'}</span></div>
-      <div class="pull-bar"><span class="pull-fill ${avg >= 0 ? 'att' : 'rep'}" style="left:${Math.min(a, z)}%;width:${w}%"></span><span class="pull-zero" style="left:${z}%"></span><span class="pull-want" style="left:${pct(want)}%"></span></div>
-      <div class="pull-ends"><span>pushing apart</span><span>none</span><span>pulling together</span></div>`;
+  /* a bar from 0 to 100 %: how much the flickers along the line moved together over the last 20 s, with a mark at
+     the value the model gives for this distance (the drawn c∥) */
+  function dcMeter() {
+    const el = $('#dist-corr'); if (!el || !DC.xs.length) return;
+    const v = dcMeasured(), want = dcCorr(DS.r).along, pct = x => Math.max(0, Math.min(100, 100 * x));
+    el.innerHTML = `<div class="corr-h"><span>How much the flickers move together</span><span class="corr-v">${fmt(Math.max(0, 100 * v), 0)} %</span></div>
+      <div class="corr-bar"><span class="corr-fill" style="width:${pct(v)}%"></span><span class="corr-want" style="left:${pct(want)}%"></span></div>
+      <div class="corr-ends"><span>0 % unrelated</span><span>100 % always in step</span></div>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-seg="djog"] button'); if (!b) return;
@@ -2094,7 +2095,7 @@ const IMFPOLAR = (() => {
     const dt = Math.min(0.1, (now - (DC.last || now)) / 1000); DC.last = now;
     if (DC.play && document.body.dataset.tab === 'dist' && !document.hidden && DC.s) {
       DC.acc += dt * DC.speed; let n = 0; while (DC.acc >= 1 / CL.rate) { DC.acc -= 1 / CL.rate; n++; }
-      if (n) { for (let i = 0; i < n; i++) dcStep(1 / CL.rate); dcDraw(); dcStrip(); dcPull(); }
+      if (n) { for (let i = 0; i < n; i++) dcStep(1 / CL.rate); dcDraw(); dcStrip(); dcMeter(); }
     }
     requestAnimationFrame(dcLoop);
   }
@@ -2479,7 +2480,7 @@ const IMFPOLAR = (() => {
         <p class="eq">U(r) = −C<sub>6</sub> / r<sup>6</sup>,&emsp; C<sub>6</sub> = ¾ α<sup>2</sup> I</p>
         <p>${sch}The boxes are flat (two-dimensional) and hold ${BOX.N} molecules each, with a repulsive wall where the van der Waals radii touch. Boxes this small and flat do not condense at the real boiling points with London’s formula alone, so each substance’s attraction is multiplied by a tuned factor, chosen so that at its measured boiling point only about 8 % of its molecules are in clumps of five or more (about half are then unbound). A pull down, far stronger than real gravity, lets the bound molecules gather at the bottom. Alkanes are drawn as chains of CH₂ and CH₃ balls of one size, with the molecule’s attraction shared equally among its balls. The flickers of the clouds are slowed down about a trillion times so you can see them; the molecules move at about 4 picoseconds per second.</p>${nist}${vdw}`,
       dist: `<p>The energy of two atoms at distance r is U(r) = A/r<sup>12</sup> − C<sub>6</sub>/r<sup>6</sup>: the attraction −C<sub>6</sub>/r<sup>6</sup> is London’s, with C<sub>6</sub> = ¾α²I from the atom’s polarizability and ionization energy, and the repulsion A/r<sup>12</sup> is set so the lowest energy is where the van der Waals radii touch.</p>
-        <p>${sch}The two clouds are tab 1’s. A flicker in one pushes on the other’s electrons, so the two flickers fall into step: along the line between the atoms they tend to point the same way (δ+ of one next to δ− of the other), across it the opposite way. In the model this is exact: the flickers along the line move together by a fraction 2α/r³ (across it −α/r³), which falls off as 1/r³, and averaged over time it gives London’s attraction. That fraction is only 2–10 % at the bottom of the well (argon 6 %), too little to see, so it is drawn ${DC.G} times stronger (at most ${fmt(100 * DC.cap, 0)} %); “Flickers in step” gives the drawn value. The pull bar averages, over the last few seconds, the energy of the two flickers as two small dipoles at this distance; its mark is where that average settles, 2c∥ − c⊥ in units of one flicker’s size.</p>
+        <p>${sch}The two clouds are tab 1’s. A flicker in one pushes on the other’s electrons, so the two flickers fall into step: along the line between the atoms they tend to point the same way (δ+ of one next to δ− of the other), across it the opposite way. In the model this is exact: the flickers along the line move together by a fraction 2α/r³ (across it −α/r³), which falls off as 1/r³, and averaged over time it gives London’s attraction. That fraction is only 2–10 % at the bottom of the well (argon 6 %), too little to see, so it is drawn ${DC.G} times stronger (at most ${fmt(100 * DC.cap, 0)} %); “Flickers in step” gives the drawn value. The bar under the strip measures, from the last 20 seconds of the two flickers along the line, how much they move together (their correlation coefficient); its mark is the drawn value, which the measurement wanders around.</p>
         <p>${sch}When you let go, the two atoms move by Newton’s laws on this curve, with no friction, slowed down so that about 0.7 picoseconds pass each second.</p>${nist}${vdw}`,
       polar: `<p>${sch}Each bond’s arrow is drawn as long as its electronegativity difference (0.6 Å per unit), not as a measured bond dipole; the molecule’s arrow is their sum. Where the bond arrows give nothing but the molecule is measurably polar (O₃), the molecule’s arrow comes from the Lewis structures’ formal charges, averaged over the resonance structures. Lone pairs are not drawn in the 3D view. The charge surface shades each atom’s partial charge (from the bond arrows, so the same picture) into its neighbours’ over the molecule’s van der Waals surface; it is not a calculated electrostatic potential.</p>
         <p>Lewis structures are worked out from NIST’s list of which atoms are bonded, by counting valence electrons: every atom other than H gets an octet, and of the structures that do, those with the least formal charge are shown (BF₃ keeps its incomplete octet, which has no formal charges).</p>
@@ -2509,7 +2510,7 @@ const IMFPOLAR = (() => {
   if (st.play) loop();
   if (cs.play) cloudLoop();
   /* a test hook (not used by the page) */
-  window.IMFPAGE = { cs, clouds, setCloud: (k, id) => setCloud(clouds[k], id), cloudStep: n => clouds.forEach(cd => { for (let i = 0; i < n; i++) cloudSample(cd); drawCloud(cd); drawStrip(cd); }), st, boxes, DS, showTab, setBox: (k, id) => setBox(boxes[k], id), pause: () => { st.play = false; syncRun(); }, play: () => { st.play = true; syncRun(); loop(); }, step: n => boxes.forEach(b => { b.sim.run(n); measure(b); drawBox(b); }), setR: r => { DS.running = false; DS.r = clampR(r); drawDist(); }, PL, setPolar, ds, dboxes, setDBox: (k, id) => setDBox(dboxes[k], id), dpause: () => { ds.play = false; syncDRun(); }, dstep: n => dboxes.forEach(b => { b.sim.run(n); dmeasure(b); drawDBox(b); }), AL, att, drawAll, DC, dcCorr, dcStep: n => { for (let i = 0; i < n; i++) dcStep(1 / CL.rate); dcDraw(); dcStrip(); dcPull(); } };
+  window.IMFPAGE = { cs, clouds, setCloud: (k, id) => setCloud(clouds[k], id), cloudStep: n => clouds.forEach(cd => { for (let i = 0; i < n; i++) cloudSample(cd); drawCloud(cd); drawStrip(cd); }), st, boxes, DS, showTab, setBox: (k, id) => setBox(boxes[k], id), pause: () => { st.play = false; syncRun(); }, play: () => { st.play = true; syncRun(); loop(); }, step: n => boxes.forEach(b => { b.sim.run(n); measure(b); drawBox(b); }), setR: r => { DS.running = false; DS.r = clampR(r); drawDist(); }, PL, setPolar, ds, dboxes, setDBox: (k, id) => setDBox(dboxes[k], id), dpause: () => { ds.play = false; syncDRun(); }, dstep: n => dboxes.forEach(b => { b.sim.run(n); dmeasure(b); drawDBox(b); }), AL, att, drawAll, DC, dcCorr, dcStep: n => { for (let i = 0; i < n; i++) dcStep(1 / CL.rate); dcDraw(); dcStrip(); dcMeter(); } };
 })();
 </script>
 </body>
