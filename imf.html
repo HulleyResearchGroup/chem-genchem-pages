@@ -594,7 +594,27 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
      where E is the field (e/Å²) from the other molecules' dipoles (permanent μ plus their own d), and Θ = I/2 (K) is the
      zero-point energy of the spring (ħω ≈ I, London's assumption), so an isolated cloud flickers with ⟨d_x²⟩ = αΘ/KE.
      Neighbours' flickers line up because the coupling says so. τ (ps) is a display time scale (schematic: real flickers
-     take about 10⁻¹⁶ s). The flickers do not push the molecules: their average effect is the London term above. */
+     take about 10⁻¹⁶ s). The flickers do not push the molecules: their average effect is the London term above.
+
+     Added for app 3 (phases), every one off unless asked for, so app 2's boxes replay exactly as before
+     (tests/app2-replay.test.mjs):
+       lid force    the push of the molecules on the top wall is added up every step (box.lidForce, K/Å; box.lidImpulse
+                    and box.lidTime for averages), so pressure = average force ÷ width (K/Å², a flat box's pressure).
+       openTop      no top wall: a molecule whose centre rises past the top is taken out (box.removed lists them).
+       piston       { P (K/Å²), mass (u), gamma (1/ps) }: the top wall is a body of that mass, pushed down by P × width and
+                    up by the molecules, moved with the same BAOAB steps (its friction gamma, default 0). Its height is
+                    o.height; its energy (motion, plus P × width × height) is the energy part `lid`.
+       floor        { eps (K) }: an attracting floor (the container wets): each site feels
+                    D [½ (R/y)⁹ − 1.5 (R/y)³] with its minimum −D at y = R (R the site's radius), D = eps × the site's share
+                    of its molecule's dispersion (Σ s), so a molecule lying on the floor is held by about eps.
+       heatRate     (K per ps, energy units): each step the molecules' motion about their common centre of mass is scaled
+                    up so that exactly heatRate × dt of energy is added (box.heat totals it). Use with gamma = 0, so the
+                    only change of energy is the heat put in and the work done by the piston.
+       phases()     liquid or vapor, molecule by molecule, with a memory so jitter at the surface is not a crossing: liquid
+                    with at least nLiq neighbours within rNear (centre to centre, Å), vapor once no neighbour is within
+                    rFar, otherwise unchanged. Changes are counted (box.evap, box.cond; m.cross per molecule).
+       addLattice() molecules on a triangular (close-packed) lattice, for a solid to start from.
+       bindings()   each molecule's energy with all the others (and the floor), K. */
   const PBOX = (() => {
     'use strict';
     const KB = 1.380649e-23 / 1.66053906660e-23;          // 0.831446 u·Å²/ps² per K
@@ -629,14 +649,15 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
 
     function create(opt) {
       const o = Object.assign({ width: 100, height: 100, T: 300, gamma: 2, dt: 0.002, seed: 1, cutoff: 14, wMin: 30, kWall: 600,
-        eps_hb: 0, r_hb: 1.9, w_hb: 0.35, tau: 0.5, drude: false, g: 0, contact: 'wall', kContact: 0, contactDamp: 0, frame: null }, opt);
+        eps_hb: 0, r_hb: 1.9, w_hb: 0.35, tau: 0.5, drude: false, g: 0, contact: 'wall', kContact: 0, contactDamp: 0, frame: null, openTop: false, piston: null, floor: null, heatRate: 0 }, opt);
       const HARD = o.contact === 'harmonic';
       let FAST = false;   // set below: hard contact, one-site species, no clouds (app 4's atoms) take a lean path
       const R = rng(o.seed);
       const species = o.species.map(prepare);
       const byName = Object.fromEntries(species.map((s, i) => [s.name, i]));
       const mols = [];
-      const box = { o, species, mols, R, time: 0, tForce: 0, KB, KE, EV, DEBYE };
+      const box = { o, species, mols, R, time: 0, tForce: 0, KB, KE, EV, DEBYE, lidForce: 0, lidImpulse: 0, lidTime: 0, removed: [], heat: 0, evap: 0, cond: 0, lidV: 0 };
+      if (o.piston) o.piston = Object.assign({ mass: 200, gamma: 0 }, o.piston);
 
       /* site positions (world) of a molecule */
       function sitePos(m) {
@@ -667,6 +688,17 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
           }
         }
         return placed;
+      }
+      /* n molecules on a triangular lattice of spacing a (Å), rows filled left to right from (x0, y0) upward, cols per row */
+      function addLattice(name, n, { a, ay, cols, x0 = 0, y0 = 0, th = 0 } = {}) {   // ay: row spacing (default a√3/2)
+        const k = byName[name]; if (k == null) throw new Error('unknown species ' + name);
+        const dy = ay != null ? ay : a * Math.sqrt(3) / 2;
+        for (let i = 0; i < n; i++) {
+          const r = Math.floor(i / cols), c = i % cols;
+          const m = { k, x: x0 + a / 2 + c * a + (r % 2) * a / 2, y: y0 + dy / 2 + r * dy, th, vx: 0, vy: 0, w: 0, d: [0, 0], fx: 0, fy: 0, tq: 0 };
+          thermalise(m); mols.push(m);
+        }
+        return n;
       }
       function thermalise(m) {
         const sp = species[m.k], T = o.T;
@@ -773,12 +805,17 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
 
       function wallForces(m, P, F) {
         const sp = species[m.k], W = o.width, H = o.height, k = o.kWall; let E = 0;
+        if (o.floor && !sp.fshare) { const S = sp.sites.reduce((t, x) => t + x.s, 0); sp.fshare = sp.sites.map(x => (S > 0 ? x.s / S : 1 / sp.sites.length)); }
         for (let i = 0; i < P.length; i++) {
           const r = sp.sites[i].R, x = P[i][0], y = P[i][1]; let fx = 0, fy = 0;
           if (x < r) { E += 0.5 * k * (r - x) ** 2; fx += k * (r - x); }
           if (x > W - r) { E += 0.5 * k * (x - W + r) ** 2; fx -= k * (x - W + r); }
           if (y < r) { E += 0.5 * k * (r - y) ** 2; fy += k * (r - y); }
-          if (y > H - r) { E += 0.5 * k * (y - H + r) ** 2; fy -= k * (y - H + r); }
+          if (y > H - r && !o.openTop) { E += 0.5 * k * (y - H + r) ** 2; fy -= k * (y - H + r); if (F) box.lidForce += k * (y - H + r); }
+          if (o.floor) {
+            const D = o.floor.eps * sp.fshare[i];
+            if (D > 0) { const z = Math.max(y, 0.5 * r), q3 = (r / z) ** 3, q9 = q3 * q3 * q3; E += D * (0.5 * q9 - 1.5 * q3); fy += D * (4.5 * q9 - 4.5 * q3) / z; }
+          }
           if (F && (fx || fy)) { m.fx += fx; m.fy += fy; m.tq += (x - m.x) * fy - (y - m.y) * fx; }
         }
         if (o.g) { E += sp.M * o.g * m.y / KB; if (F) m.fy -= sp.M * o.g / KB; }
@@ -863,6 +900,7 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
         const P = mols.map(sitePos);
         const E = { rep: 0, disp: 0, q: 0, hb: 0, wall: 0 }, pairE = [];
         mols.forEach(m => { m.fx = 0; m.fy = 0; m.tq = 0; });
+        if (F) box.lidForce = 0;
         const PL = box._pairs = pairs();
         for (const [i, j] of PL) {
           const e = interact(mols[i], mols[j], P[i], P[j], F);
@@ -876,7 +914,8 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
 
       /* one step of BAOAB Langevin dynamics */
       function step() {
-        const dt = o.dt, c = Math.exp(-o.gamma * dt), kT = KB * o.T;
+        const dt = o.dt, c = Math.exp(-o.gamma * dt), kT = KB * o.T, pis = o.piston;
+        if (pis) pistonHalf(dt);
         for (const m of mols) {
           const sp = species[m.k];
           m.vx += 0.5 * dt * m.fx * KB / sp.M; m.vy += 0.5 * dt * m.fy * KB / sp.M;
@@ -890,14 +929,72 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
           m.x += 0.5 * dt * m.vx; m.y += 0.5 * dt * m.vy; m.th += 0.5 * dt * m.w;
         }
         box.tForce = box.time + dt;
+        if (pis) pistonDrift(dt);
         box.E = forces(true);
         for (const m of mols) {
           const sp = species[m.k];
           m.vx += 0.5 * dt * m.fx * KB / sp.M; m.vy += 0.5 * dt * m.fy * KB / sp.M;
           if (sp.I > 1e-9) m.w += 0.5 * dt * m.tq * KB / sp.I;
         }
+        if (pis) box.lidV += 0.5 * dt * (box.lidForce - pis.P * o.width) * KB / pis.mass;
         if (o.drude) flicker(dt);
+        if (o.heatRate) addHeat(o.heatRate * dt);
+        if (o.openTop) removeEscaped();
+        box.lidImpulse += box.lidForce * dt; box.lidTime += dt;
         box.time += dt;
+      }
+      /* the piston (top wall as a body): half kick, then half drift, friction, half drift (BAOAB, as for the molecules) */
+      function pistonHalf(dt) { const p = o.piston; box.lidV += 0.5 * dt * (box.lidForce - p.P * o.width) * KB / p.mass; }
+      function pistonDrift(dt) {
+        const p = o.piston; o.height += 0.5 * dt * box.lidV;
+        if (p.gamma > 0) { const c = Math.exp(-p.gamma * dt); box.lidV = c * box.lidV + Math.sqrt((1 - c * c) * KB * o.T / p.mass) * R.g(); }
+        o.height += 0.5 * dt * box.lidV;
+      }
+      /* heat: exactly dE more kinetic energy, by scaling the motion about the centre of mass (translation and turning) */
+      function addHeat(dE) {
+        let M = 0, px = 0, py = 0;
+        for (const m of mols) { const sp = species[m.k]; M += sp.M; px += sp.M * m.vx; py += sp.M * m.vy; }
+        if (!M) return;
+        const vx = px / M, vy = py / M; let K = 0;
+        for (const m of mols) { const sp = species[m.k]; K += 0.5 * sp.M * ((m.vx - vx) ** 2 + (m.vy - vy) ** 2) / KB + 0.5 * sp.I * m.w * m.w / KB; }
+        if (K <= 0) return;
+        const f = Math.sqrt(1 + dE / K);
+        for (const m of mols) { m.vx = vx + f * (m.vx - vx); m.vy = vy + f * (m.vy - vy); m.w *= f; }
+        box.heat += dE;
+      }
+      function removeEscaped() {
+        for (let i = mols.length - 1; i >= 0; i--) if (mols[i].y > o.height) { box.removed.push({ t: box.time, k: mols[i].k, m: mols[i] }); mols.splice(i, 1); }
+      }
+
+      /* liquid or vapor for each molecule, with memory (see the header); counts changes since the box began */
+      function phases({ rNear, nLiq = 3, rFar }) {
+        const PL = pairs(), n = mols.map(() => 0), dmin = mols.map(() => Infinity);
+        for (const [i, j] of PL) {
+          const d = Math.hypot(mols[i].x - mols[j].x, mols[i].y - mols[j].y);
+          if (d < rNear) { n[i]++; n[j]++; }
+          if (d < dmin[i]) dmin[i] = d; if (d < dmin[j]) dmin[j] = d;
+        }
+        let liq = 0;
+        mols.forEach((m, i) => {
+          const was = m.ph;
+          if (n[i] >= nLiq) m.ph = 'l';
+          else if (dmin[i] > rFar) m.ph = 'v';
+          else if (!was) m.ph = n[i] >= 1 ? 'l' : 'v';
+          if (was && was !== m.ph) { m.cross = (m.cross || 0) + 1; if (m.ph === 'v') box.evap++; else box.cond++; }
+          if (m.ph === 'l') liq++;
+        });
+        return { liquid: liq, vapor: mols.length - liq, near: n };
+      }
+      /* each molecule's interaction energy with all the others (K), plus the floor's pull */
+      function bindings() {
+        forces(false);
+        const b = mols.map(() => 0);
+        for (const [i, j, e] of box.pairE) { b[i] += e; b[j] += e; }
+        if (o.floor) mols.forEach((m, i) => {
+          const sp = species[m.k], P = sitePos(m);
+          P.forEach((p, a) => { const D = o.floor.eps * sp.fshare[a], r = sp.sites[a].R, z = Math.max(p[1], 0.5 * r), q3 = (r / z) ** 3; b[i] += D * (0.5 * q3 * q3 * q3 - 1.5 * q3); });
+        });
+        return b;
       }
 
       /* the field at each molecule's centre from the others' dipoles (permanent + flicker), point dipoles at the centres */
@@ -930,7 +1027,11 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
         for (const m of mols) { const sp = species[m.k]; kt += 0.5 * sp.M * (m.vx * m.vx + m.vy * m.vy) / KB; if (sp.I > 1e-9) { kr += 0.5 * sp.I * m.w * m.w / KB; nr++; } }
         return { trans: kt, rot: kr, Ttrans: mols.length ? kt / mols.length : 0, Trot: nr ? 2 * kr / nr : 0 };
       }
-      function energy() { const E = forces(false), K = kinetic(); return Object.assign({ kin: K.trans + K.rot, pot: E.rep + E.disp + E.q + E.hb + E.wall }, E); }
+      function energy() {
+        const E = forces(false), K = kinetic(), out = Object.assign({ kin: K.trans + K.rot, pot: E.rep + E.disp + E.q + E.hb + E.wall }, E);
+        if (o.piston) out.lid = 0.5 * o.piston.mass * box.lidV * box.lidV / KB + o.piston.P * o.width * o.height;
+        return out;
+      }
 
       /* molecules held together: pairs whose interaction energy is below −threshold (K), grouped into clusters */
       function clusters(threshold) {
@@ -943,7 +1044,7 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
       }
 
       FAST = HARD && o.fast !== false && !o.drude && species.every(sp => sp.sites.length === 1);
-      Object.assign(box, { add, run, step, forces, energy, kinetic, clusters, sitePos, dipole, fields, setT: T => { o.T = T; } });
+      Object.assign(box, { add, addLattice, run, step, forces, energy, kinetic, clusters, sitePos, dipole, fields, phases, bindings, setT: T => { o.T = T; } });
       return box;
     }
 
