@@ -574,6 +574,15 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
      radii): A_ij = max(s_i s_j / 2, wMin · r_m⁶) · r_m⁶. wMin (K) keeps a wall between sites with little dispersion.
      Optional extra pair term (hydrogen bonds, schematic): between a donor H site and an acceptor site,
        −εhb · exp(−((r − r_hb)/w_hb)²) · max(0, cos φ)²   where φ is the angle between the donor's X–H bond and H→acceptor.
+     Optional hard contact (o.contact = 'harmonic', for grains such as app 4's packing atoms): the r⁻¹² wall is replaced by
+       ½ kContact (r_m − r)² for r < r_m, 0 beyond         (stiff, so a pile's atoms touch at r_m within a few per cent
+                                                        whatever the load; dispersion and charges as above)
+       with, optionally, damping while two sites touch: −η (v_rel · n̂) n̂ along the line of centres, η = ζ · 2√(k μ)
+       (ζ = o.contactDamp, the fraction of critical damping for the pair's reduced mass μ), so a landing atom loses its
+       speed at the contact, as marbles do, rather than by drag everywhere. The velocities used are those of the step's
+       middle (after the friction-and-kicks part), so the damping is first-order in dt, as such dashpots usually are.
+     Optional moving box (o.frame, from PBOX.shaker): the box is shaken, X(t); in the box's own frame every molecule feels
+       the extra pull −M·Ẍ(t), applied at the time of each force evaluation, so the shaking is solved, not drawn.
      Walls: each site is pushed back by a spring kWall (K/Å²) when it passes the box edge by more than its radius.
      Motion: Langevin dynamics (the BAOAB splitting): Newton's equations, with friction γ and random kicks that hold the
      temperature T. With γ = 0 it is plain velocity Verlet (energy is conserved; the tests check it).
@@ -620,12 +629,14 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
 
     function create(opt) {
       const o = Object.assign({ width: 100, height: 100, T: 300, gamma: 2, dt: 0.002, seed: 1, cutoff: 14, wMin: 30, kWall: 600,
-        eps_hb: 0, r_hb: 1.9, w_hb: 0.35, tau: 0.5, drude: false, g: 0 }, opt);
+        eps_hb: 0, r_hb: 1.9, w_hb: 0.35, tau: 0.5, drude: false, g: 0, contact: 'wall', kContact: 0, contactDamp: 0, frame: null }, opt);
+      const HARD = o.contact === 'harmonic';
+      let FAST = false;   // set below: hard contact, one-site species, no clouds (app 4's atoms) take a lean path
       const R = rng(o.seed);
       const species = o.species.map(prepare);
       const byName = Object.fromEntries(species.map((s, i) => [s.name, i]));
       const mols = [];
-      const box = { o, species, mols, R, time: 0, KB, KE, EV, DEBYE };
+      const box = { o, species, mols, R, time: 0, tForce: 0, KB, KE, EV, DEBYE };
 
       /* site positions (world) of a molecule */
       function sitePos(m) {
@@ -671,13 +682,14 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
         const A = species[ka].sites, B = species[kb].sites;
         P = A.map(a => B.map(b => {
           const rm = a.R + b.R, rm6 = rm ** 6, ss = a.s * b.s;
-          return { ss, A12: Math.max(ss / 2, o.wMin * rm6) * rm6, qq: KE * a.q * b.q, hb: (a.donor != null && b.acceptor) ? 1 : (b.donor != null && a.acceptor ? -1 : 0) };
+          return { ss, rm, A12: Math.max(ss / 2, o.wMin * rm6) * rm6, qq: KE * a.q * b.q, hb: (a.donor != null && b.acceptor) ? 1 : (b.donor != null && a.acceptor ? -1 : 0) };
         }));
         pairCache.set(key, P); return P;
       }
 
       /* the interaction of two molecules: adds forces and torques (if F) and returns the energy parts */
       function interact(ma, mb, Pa, Pb, F) {
+        if (HARD) return interactHard(ma, mb, Pa, Pb, F);
         const P = pairParams(ma.k, mb.k), A = species[ma.k].sites, B = species[mb.k].sites;
         let eRep = 0, eDisp = 0, eQ = 0, eHb = 0;
         const fa = [0, 0], fb = [0, 0]; let ta = 0, tb = 0;
@@ -703,6 +715,35 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
           mb.fx += fb[0]; mb.fy += fb[1]; mb.tq += tb;
         }
         return { rep: eRep, disp: eDisp, q: eQ, hb: eHb };
+      }
+
+      /* the same with the hard contact in place of the r⁻¹² wall (no hydrogen bonds) */
+      function interactHard(ma, mb, Pa, Pb, F) {
+        const P = pairParams(ma.k, mb.k), A = species[ma.k].sites, B = species[mb.k].sites, k = o.kContact;
+        const Ma = species[ma.k].M, Mb = species[mb.k].M, eta = o.contactDamp ? o.contactDamp * 2 * Math.sqrt(k * KB * Ma * Mb / (Ma + Mb)) / KB : 0;
+        let eRep = 0, eDisp = 0, eQ = 0;
+        for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) {
+          const p = P[i][j];
+          const dx = Pa[i][0] - Pb[j][0], dy = Pa[i][1] - Pb[j][1], r2 = dx * dx + dy * dy, r = Math.sqrt(r2);
+          let f = 0;
+          if (r < p.rm) {
+            const ov = p.rm - r; eRep += 0.5 * k * ov * ov; f += k * ov / r;
+            if (eta && F) {   // damping on the relative velocity along the line of centres (rigid bodies: the sites' velocities)
+              const vax = ma.vx - ma.w * (Pa[i][1] - ma.y), vay = ma.vy + ma.w * (Pa[i][0] - ma.x);
+              const vbx = mb.vx - mb.w * (Pb[j][1] - mb.y), vby = mb.vy + mb.w * (Pb[j][0] - mb.x);
+              f -= eta * ((vax - vbx) * dx + (vay - vby) * dy) / r2;
+            }
+          }
+          if (p.ss) { const ir6 = 1 / (r2 * r2 * r2), disp = p.ss * ir6; eDisp -= disp; f -= 6 * disp / r2; }
+          if (p.qq) { const cq = p.qq / r; eQ += cq; f += cq / r2; }
+          if (F && f) {
+            const fx = f * dx, fy = f * dy;
+            ma.fx += fx; ma.fy += fy; mb.fx -= fx; mb.fy -= fy;
+            ma.tq += (Pa[i][0] - ma.x) * fy - (Pa[i][1] - ma.y) * fx;
+            mb.tq -= (Pb[j][0] - mb.x) * fy - (Pb[j][1] - mb.y) * fx;
+          }
+        }
+        return { rep: eRep, disp: eDisp, q: eQ, hb: 0 };
       }
 
       /* hydrogen bond between donor H (site h of molecule D, bonded to its site D.sites[h].donor) and acceptor site a */
@@ -741,6 +782,10 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
           if (F && (fx || fy)) { m.fx += fx; m.fy += fy; m.tq += (x - m.x) * fy - (y - m.y) * fx; }
         }
         if (o.g) { E += sp.M * o.g * m.y / KB; if (F) m.fy -= sp.M * o.g / KB; }
+        if (o.frame) {   // the shaken box's frame: an extra pull −M·Ẍ(t) at the time of this force evaluation
+          const a = o.frame.acc(box.tForce);
+          if (a[0] || a[1]) { E += sp.M * (a[0] * m.x + a[1] * m.y) / KB; if (F) { m.fx -= sp.M * a[0] / KB; m.fy -= sp.M * a[1] / KB; } }
+        }
         return E;
       }
 
@@ -766,8 +811,55 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
         return out;
       }
 
+      /* the lean path for hard-contact atoms (one site each, no clouds): a typed-array cell list rebuilt each call, no
+         allocations; the same forces as interactHard + wallForces. Pair energies are not listed (clusters() needs the
+         general path: create the box with fast: false). */
+      let fh = null, fn = null, fcell = null;
+      function forcesFast(F) {
+        const n = mols.length, E = { rep: 0, disp: 0, q: 0, hb: 0, wall: 0 }, k = o.kContact, W = o.width, H = o.height, kw = o.kWall;
+        const Rs = species.map(sp => sp.sites[0].R), Ms = species.map(sp => sp.M);
+        const cs = 2 * Math.max(...Rs) + o.cutoff, nx = Math.max(1, Math.floor(W / cs)), ny = Math.max(1, Math.floor(H / cs)), cw = W / nx, ch = H / ny;
+        if (!fh || fh.length !== nx * ny) fh = new Int32Array(nx * ny);
+        if (!fn || fn.length < n) { fn = new Int32Array(Math.max(n, 64) * 2); fcell = new Int32Array(fn.length); }
+        fh.fill(-1);
+        const a = o.frame ? o.frame.acc(box.tForce) : null;
+        for (let i = 0; i < n; i++) {
+          const m = mols[i], cx = Math.min(nx - 1, Math.max(0, Math.floor(m.x / cw))), cy = Math.min(ny - 1, Math.max(0, Math.floor(m.y / ch))), c = cx * ny + cy;
+          fn[i] = fh[c]; fh[c] = i; fcell[i] = c;
+          m.fx = 0; m.fy = 0; m.tq = 0;
+          /* walls, pull down, shaking */
+          const r = Rs[m.k], M = Ms[m.k], x = m.x, y = m.y;
+          if (x < r) { E.wall += 0.5 * kw * (r - x) ** 2; m.fx += kw * (r - x); }
+          if (x > W - r) { E.wall += 0.5 * kw * (x - W + r) ** 2; m.fx -= kw * (x - W + r); }
+          if (y < r) { E.wall += 0.5 * kw * (r - y) ** 2; m.fy += kw * (r - y); }
+          if (y > H - r) { E.wall += 0.5 * kw * (y - H + r) ** 2; m.fy -= kw * (y - H + r); }
+          if (o.g) { E.wall += M * o.g * y / KB; m.fy -= M * o.g / KB; }
+          if (a && (a[0] || a[1])) { E.wall += M * (a[0] * x + a[1] * y) / KB; m.fx -= M * a[0] / KB; m.fy -= M * a[1] / KB; }
+        }
+        if (!F) for (const m of mols) { m.fx = 0; m.fy = 0; }
+        for (let i = 0; i < n; i++) {
+          const m = mols[i], cx = (fcell[i] / ny) | 0, cy = fcell[i] - cx * ny, Ri = Rs[m.k], Mi = Ms[m.k];
+          for (let u = Math.max(0, cx - 1); u <= Math.min(nx - 1, cx + 1); u++) for (let v = Math.max(0, cy - 1); v <= Math.min(ny - 1, cy + 1); v++) {
+            for (let j = fh[u * ny + v]; j !== -1; j = fn[j]) {
+              if (j <= i) continue;
+              const q = mols[j], rm = Ri + Rs[q.k], dx = m.x - q.x, dy = m.y - q.y, r2 = dx * dx + dy * dy;
+              if (r2 >= rm * rm) continue;
+              const r = Math.sqrt(r2), ov = rm - r;
+              E.rep += 0.5 * k * ov * ov;
+              if (!F) continue;
+              let f = k * ov / r;
+              if (o.contactDamp) { const Mj = Ms[q.k], eta = o.contactDamp * 2 * Math.sqrt(k * KB * Mi * Mj / (Mi + Mj)) / KB; f -= eta * ((m.vx - q.vx) * dx + (m.vy - q.vy) * dy) / r2; }
+              m.fx += f * dx; m.fy += f * dy; q.fx -= f * dx; q.fy -= f * dy;
+            }
+          }
+        }
+        box.pairE = null;
+        return E;
+      }
+
       /* forces on every molecule; returns the energy parts (K) and the list of pair energies */
       function forces(F = true) {
+        if (FAST) return forcesFast(F);
         const P = mols.map(sitePos);
         const E = { rep: 0, disp: 0, q: 0, hb: 0, wall: 0 }, pairE = [];
         mols.forEach(m => { m.fx = 0; m.fy = 0; m.tq = 0; });
@@ -797,6 +889,7 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
           }
           m.x += 0.5 * dt * m.vx; m.y += 0.5 * dt * m.vy; m.th += 0.5 * dt * m.w;
         }
+        box.tForce = box.time + dt;
         box.E = forces(true);
         for (const m of mols) {
           const sp = species[m.k];
@@ -829,7 +922,7 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
         });
       }
 
-      function run(n) { if (!box.E) box.E = forces(true); for (let i = 0; i < n; i++) step(); return box; }
+      function run(n) { if (!box.E) { box.tForce = box.time; box.E = forces(true); } for (let i = 0; i < n; i++) step(); return box; }
 
       /* temperatures from the motion: translation (2 degrees of freedom per molecule) and rotation (1 each, if it can turn) */
       function kinetic() {
@@ -849,8 +942,45 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
         return { bound: bound.map(p => [p[0], p[1], p[2]]), groups: [...groups.values()] };
       }
 
+      FAST = HARD && o.fast !== false && !o.drude && species.every(sp => sp.sites.length === 1);
       Object.assign(box, { add, run, step, forces, energy, kinetic, clusters, sitePos, dipole, fields, setT: T => { o.T = T; } });
       return box;
+    }
+
+    /* a shaker for o.frame: the box moves as X(t) = s(t) · Σ dir · A sin(2π(t − t₀)/P + φ), summed over parts, during
+       episodes [t₀, t₁]; s rises from 0 to 1 over `ramp` ps as sin², holds, and falls back over the last `ramp` ps, so the
+       box starts and stops at rest without a jolt. pos(t) is what the page draws; acc(t) = Ẍ(t), exactly differentiated.
+       press(t, D, parts): shake from t for D ps (with the given parts, else the shaker's own); pressed again with the same
+       parts before the fall begins, the episode is extended; otherwise a new one starts when the last ends. Episodes are plain data ({ t0, t1 }), so a replay that presses at the same box times
+       shakes identically. */
+    function shaker({ parts, ramp = 1 }) {
+      const eps = [];
+      function env(t, e) {   // s, s', s'' of an episode at t
+        const L = e.t1 - e.t0, r = Math.min(ramp, L / 2), w = Math.PI / (2 * r);
+        let x = t - e.t0, sgn = 1;
+        if (x > L - r) { x = e.t1 - t; sgn = -1; }   // falling edge: the rise mirrored in time
+        if (x >= r) return [1, 0, 0];
+        const sn = Math.sin(w * x), cs = Math.cos(w * x);
+        return [sn * sn, sgn * 2 * w * sn * cs, 2 * w * w * (cs * cs - sn * sn)];
+      }
+      const find = t => { for (let i = eps.length - 1; i >= 0; i--) if (t >= eps[i].t0 && t <= eps[i].t1) return eps[i]; return null; };
+      function motion(t) {   // [X, Y, Ẍ, Ÿ]
+        const e = find(t); if (!e) return [0, 0, 0, 0];
+        const [s, s1, s2] = env(t, e); let X = 0, Y = 0, ax = 0, ay = 0;
+        for (const p of (e.parts || parts)) {
+          const w = 2 * Math.PI / p.P, ph = w * (t - e.t0) + (p.phase || 0);
+          const u = p.A * Math.sin(ph), u1 = p.A * w * Math.cos(ph), u2 = -w * w * u;
+          const x = s * u, a = s2 * u + 2 * s1 * u1 + s * u2;
+          X += p.dir[0] * x; Y += p.dir[1] * x; ax += p.dir[0] * a; ay += p.dir[1] * a;
+        }
+        return [X, Y, ax, ay];
+      }
+      function press(t, D, P) {
+        const last = eps[eps.length - 1];
+        if (last && (last.parts || null) === (P || null) && t >= last.t0 && t < last.t1 - ramp) { last.t1 = Math.max(last.t1, t + D); return last; }
+        const t0 = last ? Math.max(t, last.t1) : t, e = { t0, t1: t0 + Math.max(D, 2 * ramp) }; if (P) e.parts = P; eps.push(e); return e;
+      }
+      return { parts, ramp, episodes: eps, press, active: t => !!find(t), pos: t => motion(t).slice(0, 2), acc: t => motion(t).slice(2) };
     }
 
     /* London's C₆ (K·Å⁶) from polarizability volumes α (Å³) and ionization energies I (K); for like molecules ¾ α² I */
@@ -860,7 +990,7 @@ const GEO = {"what":"Experimental geometries (Cartesian coordinates, Å), point 
     function keesom(muA, muB, T) { return 2 * muA * muA * muB * muB * KE * KE / (3 * T); }
     function debye(muA, aA, muB = muA, aB = aA) { return (muA * muA * aB + muB * muB * aA) * KE; }
 
-    return { create, rng, prepare, C6, keesom, debye, KB, KE, EV, DEBYE };
+    return { create, rng, prepare, shaker, C6, keesom, debye, KB, KE, EV, DEBYE };
   })();
 
   /* ===================== app 2: molecules for the particle box =====================
